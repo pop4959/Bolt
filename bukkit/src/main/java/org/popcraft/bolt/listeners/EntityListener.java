@@ -205,8 +205,9 @@ public final class EntityListener extends InteractionListener implements Listene
             return;
         }
         final EntityProtection newProtection = plugin.createProtection(entity, player.getUniqueId(), access.type());
-        plugin.saveProtection(newProtection);
+        // The entity isn't in the world yet, so it can't be looked up by protection UUID in the cache.
         plugin.getHangingCache().addToCache(entity);
+        plugin.saveProtection(newProtection);
         if (!plugin.player(player.getUniqueId()).hasMode(Mode.NOSPAM)) {
             BoltComponents.sendMessage(
                     player,
@@ -316,7 +317,6 @@ public final class EntityListener extends InteractionListener implements Listene
                 if (protection == null) {
                     return;
                 }
-                plugin.getHangingCache().removeFromCache(entity);
                 plugin.removeProtection(protection);
                 if (plugin.canAccess(protection, player, Permission.DESTROY)) {
                     BoltComponents.sendMessage(
@@ -335,7 +335,6 @@ public final class EntityListener extends InteractionListener implements Listene
         if (forbidDamagingEntity(removerSource, entity)) {
             e.setCancelled(true);
         } else if (protection != null) {
-            plugin.getHangingCache().removeFromCache(entity);
             plugin.removeProtection(protection);
         }
     }
@@ -348,7 +347,6 @@ public final class EntityListener extends InteractionListener implements Listene
         if (forbidDamagingEntity(null, entity)) {
             e.setCancelled(true);
         } else {
-            plugin.getHangingCache().removeFromCache(entity);
             plugin.removeProtection(protection);
         }
     }
@@ -909,10 +907,7 @@ public final class EntityListener extends InteractionListener implements Listene
         if (!plugin.getEnableHangingCache()) {
             return;
         }
-        Entity entity = e.getEntity();
-        if (plugin.isProtectedExact(entity)) {
-            plugin.getHangingCache().removeFromCache(entity);
-        }
+        plugin.getHangingCache().removeFromCache(e.getEntity());
     }
 
     @EventHandler
@@ -925,7 +920,9 @@ public final class EntityListener extends InteractionListener implements Listene
             // Most hanging entities "snap" into place after being teleported, so we need to wait a tick for that to happen
             SchedulerUtil.schedule(plugin, entity, () -> {
                 plugin.getHangingCache().removeFromCache(entity);
-                plugin.getHangingCache().addToCache(entity);
+                if (entity.isValid() && plugin.isProtectedExact(entity)) {
+                    plugin.getHangingCache().addToCache(entity);
+                }
             });
         }
     }
