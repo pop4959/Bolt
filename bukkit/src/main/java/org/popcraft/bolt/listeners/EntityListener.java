@@ -2,6 +2,7 @@ package org.popcraft.bolt.listeners;
 
 import com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
+import com.destroystokyo.paper.event.entity.EntityZapEvent;
 import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -621,7 +622,14 @@ public final class EntityListener extends InteractionListener implements Listene
 
     @EventHandler
     public void onEntityTransform(final EntityTransformEvent e) {
-        if (plugin.isProtected(e.getTransformedEntity())) {
+        if (plugin.isProtected(e.getEntity())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onEntityZap(final EntityZapEvent e) {
+        if (plugin.isProtected(e.getEntity())) {
             e.setCancelled(true);
         }
     }
