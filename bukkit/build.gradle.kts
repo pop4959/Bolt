@@ -10,13 +10,13 @@ repositories {
 }
 
 dependencies {
-    compileOnly(group = "io.papermc.paper", name = "paper-api", version = "26.3.build.+")
-    implementation(group = "net.kyori", name = "event-api", version = "3.0.0") {
+    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
+    implementation("net.kyori:event-api:3.0.0") {
         exclude(module = "guava")
         exclude(module = "checker-qual")
     }
-    implementation(group = "org.bstats", name = "bstats-bukkit", version = "3.0.2")
-    implementation(group = "org.popcraft", name = "chunky-nbt", version = "1.3.127")
+    implementation("org.bstats:bstats-bukkit:3.0.2")
+    implementation("org.popcraft:chunky-nbt:1.3.127")
     api(project(":bolt-common"))
     implementation(project(":bolt-folia"))
 }
@@ -24,10 +24,10 @@ dependencies {
 tasks {
     processResources {
         inputs.property("version", project.version)
-        val name = project.property("artifactName")
+        val name = project.property("artifactName") as String
         val version = project.version
         val group = project.group
-        val description = project.property("description")
+        val description = project.property("description") as String
         filesMatching("plugin.yml") {
             expand(
                 "name" to name,
