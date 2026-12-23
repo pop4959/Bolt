@@ -145,6 +145,7 @@ import org.popcraft.bolt.util.BoltComponents;
 import org.popcraft.bolt.util.BoltPlayer;
 import org.popcraft.bolt.util.BukkitPlayerResolver;
 import org.popcraft.bolt.util.EnumUtil;
+import org.popcraft.bolt.util.FoliaUtil;
 import org.popcraft.bolt.util.Group;
 import org.popcraft.bolt.util.HangingCache;
 import org.popcraft.bolt.util.Mode;
@@ -247,12 +248,19 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
         this.bolt = new Bolt(new SimpleProtectionCache(new SQLStore(databaseConfiguration)));
         this.transferRequests = new TransferRequests(this);
         reload();
+        // Non-reloadable config option
+        this.enableHangingCache = getConfig().getBoolean("settings.entities.experimental-matcher-optimization", false);
+        if (enableHangingCache && FoliaUtil.isFolia()) {
+            getLogger().warning("settings.entities.experimental-matcher-optimization is not supported on Folia and has been disabled.");
+            this.enableHangingCache = false;
+        }
+        this.hangingCache = new HangingCache(this, enableHangingCache);
         BoltComponents.enable();
         registerEvents();
+        hangingCache.addLoadedEntities();
         registerCommands();
         this.callbackManager = new CallbackManager(this);
         this.eventBus = new SimpleEventBus<>(Event.class);
-        this.hangingCache = new HangingCache(this);
         profileCache.load();
         final Metrics metrics = new Metrics(this, 17711);
         registerCustomCharts(metrics, databaseConfiguration);
@@ -284,7 +292,6 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
         this.doorsCloseAfter = getConfig().getInt("doors.close-after", 0);
         this.doorsFixPlugins = getConfig().getBoolean("doors.fix-plugins", false);
         this.blocksDispensersLockBlocks = getConfig().getBoolean("settings.blocks.dispensers-lock-blocks", true);
-        this.enableHangingCache = getConfig().getBoolean("settings.entities.experimental-matcher-optimization", false);
         this.entitiesAllowVoidDamage =  getConfig().getBoolean("settings.entities.allow-void-damage", true);
         this.entitiesAllowLivingEnvironmentDamage =  getConfig().getBoolean("settings.entities.allow-living-entity-environment-damage", false);
         this.entitiesAllowLivingPlayerDamage =  getConfig().getBoolean("settings.entities.allow-living-entity-player-damage", false);
@@ -506,7 +513,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             pluginManager.registerEvents(new ItemTransportingEntityValidateTargetEventListener(entityListener::onItemTransportingEntityValidateTarget), this);
         }
         if (EntityBreakEventListener.canUse()) {
-            pluginManager.registerEvents(new EntityBreakEventListener(entityListener::onEntityBreak, entityListener::onEntityBreakByEntity), this);
+            pluginManager.registerEvents(new EntityBreakEventListener(entityListener::onEntityBreak, entityListener::onEntityBreakByEntity, entityListener::onEntityBreakByEntityMonitor), this);
         }
         if (WindChargeExplosionListener.canUse()) {
             pluginManager.registerEvents(new WindChargeExplosionListener(entityListener::onEntityExplodeNew), this);
@@ -790,6 +797,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             bolt.getStore().saveBlockProtection(blockProtection);
         } else if (protection instanceof final EntityProtection entityProtection) {
             bolt.getStore().saveEntityProtection(entityProtection);
+            hangingCache.onProtectionSaved(entityProtection);
         }
     }
 
@@ -802,6 +810,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             bolt.getStore().removeBlockProtection(blockProtection);
         } else if (protection instanceof final EntityProtection entityProtection) {
             bolt.getStore().removeEntityProtection(entityProtection);
+            hangingCache.onProtectionRemoved(entityProtection);
         }
         transferRequests.clear(protection.getId());
     }
