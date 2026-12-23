@@ -137,9 +137,6 @@ abstract class InteractionListener {
             case UNLOCK -> {
                 if (protection != null) {
                     if (plugin.canAccess(protection, player, Permission.DESTROY)) {
-                        if (object instanceof Entity entity) {
-                            plugin.getHangingCache().removeFromCache(entity);
-                        }
                         plugin.removeProtection(protection);
                         BoltComponents.sendMessage(
                                 player,
