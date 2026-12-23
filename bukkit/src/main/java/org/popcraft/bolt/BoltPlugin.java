@@ -513,7 +513,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             pluginManager.registerEvents(new ItemTransportingEntityValidateTargetEventListener(entityListener::onItemTransportingEntityValidateTarget), this);
         }
         if (EntityBreakEventListener.canUse()) {
-            pluginManager.registerEvents(new EntityBreakEventListener(entityListener::onEntityBreak, entityListener::onEntityBreakByEntity), this);
+            pluginManager.registerEvents(new EntityBreakEventListener(entityListener::onEntityBreak, entityListener::onEntityBreakByEntity, entityListener::onEntityBreakByEntityMonitor), this);
         }
         if (WindChargeExplosionListener.canUse()) {
             pluginManager.registerEvents(new WindChargeExplosionListener(entityListener::onEntityExplodeNew), this);
