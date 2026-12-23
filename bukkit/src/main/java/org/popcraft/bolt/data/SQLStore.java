@@ -191,11 +191,6 @@ public class SQLStore implements Store {
         return new BlockProtection(UUID.fromString(id), UUID.fromString(owner), type, created, accessed, access, world, x, y, z, block);
     }
 
-    private static String internedString(final ResultSet resultSet, final int column) throws SQLException {
-        final String string = resultSet.getString(column);
-        return string == null ? null : string.intern();
-    }
-
     @Override
     public void saveBlockProtection(BlockProtection protection) {
         CompletableFuture.runAsync(() -> saveBlocks.put(protection.getId(), protection), executor);
@@ -661,5 +656,10 @@ public class SQLStore implements Store {
             }
         }, executor);
         return completionFuture;
+    }
+
+    private static String internedString(final ResultSet resultSet, final int column) throws SQLException {
+        final String string = resultSet.getString(column);
+        return string == null ? null : string.intern();
     }
 }
