@@ -178,16 +178,16 @@ public class SQLStore implements Store {
     private BlockProtection blockProtectionFromResultSet(final ResultSet resultSet) throws SQLException {
         final String id = resultSet.getString(1);
         final String owner = resultSet.getString(2);
-        final String type = resultSet.getString(3);
+        final String type = internedString(resultSet, 3);
         final long created = resultSet.getLong(4);
         final long accessed = resultSet.getLong(5);
         final String accessText = resultSet.getString(6);
         final Map<String, String> access = Objects.requireNonNullElse(GSON.fromJson(accessText, ACCESS_LIST_TYPE_TOKEN), new HashMap<>());
-        final String world = resultSet.getString(7);
+        final String world = internedString(resultSet, 7);
         final int x = resultSet.getInt(8);
         final int y = resultSet.getInt(9);
         final int z = resultSet.getInt(10);
-        final String block = resultSet.getString(11);
+        final String block = internedString(resultSet, 11);
         return new BlockProtection(UUID.fromString(id), UUID.fromString(owner), type, created, accessed, access, world, x, y, z, block);
     }
 
@@ -289,12 +289,12 @@ public class SQLStore implements Store {
     private EntityProtection entityProtectionFromResultSet(final ResultSet resultSet) throws SQLException {
         final String id = resultSet.getString(1);
         final String owner = resultSet.getString(2);
-        final String type = resultSet.getString(3);
+        final String type = internedString(resultSet, 3);
         final long created = resultSet.getLong(4);
         final long accessed = resultSet.getLong(5);
         final String accessText = resultSet.getString(6);
         final Map<String, String> access = Objects.requireNonNullElse(GSON.fromJson(accessText, ACCESS_LIST_TYPE_TOKEN), new HashMap<>());
-        final String entity = resultSet.getString(7);
+        final String entity = internedString(resultSet, 7);
         return new EntityProtection(UUID.fromString(id), UUID.fromString(owner), type, created, accessed, access, entity);
     }
 
@@ -656,5 +656,10 @@ public class SQLStore implements Store {
             }
         }, executor);
         return completionFuture;
+    }
+
+    private static String internedString(final ResultSet resultSet, final int column) throws SQLException {
+        final String string = resultSet.getString(column);
+        return string == null ? null : string.intern();
     }
 }
