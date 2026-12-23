@@ -629,7 +629,12 @@ public final class EntityListener extends InteractionListener implements Listene
 
     @EventHandler
     public void onEntityZap(final EntityZapEvent e) {
-        if (plugin.isProtected(e.getEntity())) {
+        final Player player = e.getBolt().getCausingPlayer();
+        if (player == null && plugin.isProtected(e.getEntity())) {
+            e.setCancelled(true);
+            return;
+        }
+        if (player != null && !plugin.canAccess(e.getEntity(), player, Permission.DESTROY)) {
             e.setCancelled(true);
         }
     }
