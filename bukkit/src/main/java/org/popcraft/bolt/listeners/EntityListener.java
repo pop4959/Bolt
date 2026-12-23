@@ -206,8 +206,9 @@ public final class EntityListener extends InteractionListener implements Listene
             return;
         }
         final EntityProtection newProtection = plugin.createProtection(entity, player.getUniqueId(), access.type());
-        plugin.saveProtection(newProtection);
+        // The entity isn't in the world yet, so it can't be looked up by protection UUID in the cache.
         plugin.getHangingCache().addToCache(entity);
+        plugin.saveProtection(newProtection);
         if (!plugin.player(player.getUniqueId()).hasMode(Mode.NOSPAM)) {
             BoltComponents.sendMessage(
                     player,
@@ -907,10 +908,7 @@ public final class EntityListener extends InteractionListener implements Listene
         if (!plugin.getEnableHangingCache()) {
             return;
         }
-        Entity entity = e.getEntity();
-        if (plugin.isProtectedExact(entity)) {
-            plugin.getHangingCache().removeFromCache(entity);
-        }
+        plugin.getHangingCache().removeFromCache(e.getEntity());
     }
 
     @EventHandler
@@ -923,7 +921,9 @@ public final class EntityListener extends InteractionListener implements Listene
             // Most hanging entities "snap" into place after being teleported, so we need to wait a tick for that to happen
             SchedulerUtil.schedule(plugin, entity, () -> {
                 plugin.getHangingCache().removeFromCache(entity);
-                plugin.getHangingCache().addToCache(entity);
+                if (entity.isValid() && plugin.isProtectedExact(entity)) {
+                    plugin.getHangingCache().addToCache(entity);
+                }
             });
         }
     }
@@ -935,7 +935,10 @@ public final class EntityListener extends InteractionListener implements Listene
             return;
         }
         // Last resort event. We can't cancel it, all we can do is clean up stale DB entries.
-        if (e.getCause() == EntityRemoveEvent.Cause.DEATH || e.getCause() == EntityRemoveEvent.Cause.OUT_OF_WORLD || e.getCause() == EntityRemoveEvent.Cause.EXPLODE) {
+        if (e.getCause() == EntityRemoveEvent.Cause.DEATH
+                || e.getCause() == EntityRemoveEvent.Cause.OUT_OF_WORLD
+                || e.getCause() == EntityRemoveEvent.Cause.EXPLODE
+                || e.getCause() == EntityRemoveEvent.Cause.DROP) {
             plugin.removeProtection(protection);
         }
     }
