@@ -1,7 +1,3 @@
-plugins {
-    id("com.modrinth.minotaur") version "2.+"
-}
-
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
