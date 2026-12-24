@@ -62,7 +62,6 @@ import org.popcraft.bolt.listeners.InventoryListener;
 import org.popcraft.bolt.listeners.PlayerListener;
 import org.popcraft.bolt.listeners.adapter.EntityBreakEventListener;
 import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
-import org.popcraft.bolt.listeners.adapter.ItemTransportingEntityValidateTargetEventListener;
 import org.popcraft.bolt.matcher.Match;
 import org.popcraft.bolt.matcher.block.AmethystClusterMatcher;
 import org.popcraft.bolt.matcher.block.BannerMatcher;
@@ -508,9 +507,6 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
         pluginManager.registerEvents(new BlockListener(this), this);
         final EntityListener entityListener = new EntityListener(this);
         pluginManager.registerEvents(entityListener, this);
-        if (ItemTransportingEntityValidateTargetEventListener.canUse()) {
-            pluginManager.registerEvents(new ItemTransportingEntityValidateTargetEventListener(entityListener::onItemTransportingEntityValidateTarget), this);
-        }
         if (EntityBreakEventListener.canUse()) {
             pluginManager.registerEvents(new EntityBreakEventListener(entityListener::onEntityBreak, entityListener::onEntityBreakByEntity, entityListener::onEntityBreakByEntityMonitor), this);
         }

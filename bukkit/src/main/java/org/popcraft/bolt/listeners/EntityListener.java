@@ -3,6 +3,7 @@ package org.popcraft.bolt.listeners;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityZapEvent;
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
+import io.papermc.paper.event.entity.ItemTransportingEntityValidateTargetEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -856,7 +857,10 @@ public final class EntityListener extends InteractionListener implements Listene
         }
     }
 
-    public void onItemTransportingEntityValidateTarget(Entity entity, Block block, Consumer<Boolean> setAllowed) {
+    @EventHandler
+    public void onItemTransportingEntityValidateTarget(final ItemTransportingEntityValidateTargetEvent e) {
+        final Entity entity = e.getEntity();
+        final Block block = e.getBlock();
         final Protection blockProtection = plugin.findProtection(block);
         if (blockProtection == null) {
             return;
@@ -870,13 +874,13 @@ public final class EntityListener extends InteractionListener implements Listene
             final boolean isPickingUpItem = Objects.requireNonNull(livingEntity.getEquipment()).getItemInMainHand().getAmount() == 0;
             final String permission = isPickingUpItem ? Permission.WITHDRAW : Permission.DEPOSIT;
             if (!plugin.canAccess(blockProtection, resolver, permission)) {
-                setAllowed.accept(false);
+                e.setAllowed(false);
             }
         } else {
             // A plugin has added the item transporting goal to some other entity. Apparently according to Paper this is
             // valid, but Bolt can't really know what the entity is doing, so just assume both withdrawing and depositing.
             if (!plugin.canAccess(blockProtection, resolver, Permission.WITHDRAW, Permission.DEPOSIT)) {
-                setAllowed.accept(false);
+                e.setAllowed(false);
             }
         }
     }
