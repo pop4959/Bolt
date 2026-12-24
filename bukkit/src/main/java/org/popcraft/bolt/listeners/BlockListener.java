@@ -53,7 +53,7 @@ import org.popcraft.bolt.BoltPlugin;
 import org.popcraft.bolt.access.Access;
 import org.popcraft.bolt.event.LockBlockEvent;
 import org.popcraft.bolt.lang.Translation;
-import org.popcraft.bolt.listeners.adapter.ConnectedShelves;
+import org.popcraft.bolt.util.ConnectedShelves;
 import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
 import org.popcraft.bolt.matcher.Match;
 import org.popcraft.bolt.protection.BlockProtection;
@@ -196,9 +196,8 @@ public final class BlockListener extends InteractionListener implements Listener
                 }
             }
         }
-        // Future: use Tag.WOODEN_SHELVES
         // todo: get slot once api is added for it, but then need to watch out for powered shelves, which always make a swap operation
-        if (WOODEN_SHELVES != null && WOODEN_SHELVES.isTagged(clicked.getType()) && ConnectedShelves.canUse()) {
+        if (Tag.WOODEN_SHELVES.isTagged(clicked.getType())) {
             // Require the player to be able to access all connected shelves
             final List<Block> connected = ConnectedShelves.connectedShelves(clicked);
             for (Block shelf : connected) {
