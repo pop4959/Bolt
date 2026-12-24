@@ -111,7 +111,6 @@ import static org.popcraft.bolt.util.BoltComponents.translateRaw;
 public final class EntityListener extends InteractionListener implements Listener {
     private static final SourceResolver ENTITY_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.ENTITY));
     private static final EntityType COPPER_GOLEM = EnumUtil.valueOf(EntityType.class, "COPPER_GOLEM").orElse(null);
-    private static final Tag<Material> COPPER_GOLEM_STATUES = Bukkit.getTag(Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft("copper_golem_statues"), Material.class);
     private static final CreatureSpawnEvent.SpawnReason REANIMATE = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "REANIMATE").orElse(null);
     private static final CreatureSpawnEvent.SpawnReason BUILD_COPPERGOLEM = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "BUILD_COPPERGOLEM").orElse(null);
     private final Map<NamespacedKey, UUID> spawnEntityPlayers = new ConcurrentHashMap<>();
@@ -836,8 +835,7 @@ public final class EntityListener extends InteractionListener implements Listene
         final BlockProtection blockProtection = plugin.loadProtection(e.getBlock());
         if (blockProtection != null && broken && e.getEntity() instanceof Player) {
             // This event is called for axing copper golems. This could cause it to reanimate so we need to keep track of it.
-            // Future: use Tag.COPPER_GOLEM_STATUES
-            if (COPPER_GOLEM_STATUES != null && COPPER_GOLEM_STATUES.isTagged(e.getBlock().getType())) {
+            if (Tag.COPPER_GOLEM_STATUES.isTagged(e.getBlock().getType())) {
                 final BlockLocation location = BlockLocation.fromProtection(blockProtection);
                 reanimatedCopperGolems.put(location, blockProtection);
                 SchedulerUtil.schedule(plugin, e.getEntity(), () -> reanimatedCopperGolems.remove(location));
@@ -847,8 +845,8 @@ public final class EntityListener extends InteractionListener implements Listene
 
         // This event is called for copper golems solidifying. Transfer the protection over to the statue.
         final EntityProtection entityProtection = plugin.loadProtection(e.getEntity());
-        // Future: can just instanceof CopperGolem or something. also use Tag.COPPER_GOLEM_STATUES
-        if (entityProtection != null && e.getEntity().getType() == COPPER_GOLEM && COPPER_GOLEM_STATUES != null && COPPER_GOLEM_STATUES.isTagged(e.getTo())) {
+        // Future: can just instanceof CopperGolem or something.
+        if (entityProtection != null && e.getEntity().getType() == COPPER_GOLEM && Tag.COPPER_GOLEM_STATUES.isTagged(e.getTo())) {
             final BlockProtection newProtection = plugin.createProtection(e.getBlock(), entityProtection.getOwner(), entityProtection.getType());
             newProtection.setBlock(e.getTo().name());
             newProtection.setAccess(entityProtection.getAccess());
