@@ -951,7 +951,8 @@ public final class EntityListener extends InteractionListener implements Listene
         if (e.getCause() == EntityRemoveEvent.Cause.DEATH
                 || e.getCause() == EntityRemoveEvent.Cause.OUT_OF_WORLD
                 || e.getCause() == EntityRemoveEvent.Cause.EXPLODE
-                || e.getCause() == EntityRemoveEvent.Cause.DROP) {
+                || e.getCause() == EntityRemoveEvent.Cause.DROP
+                || e.getCause() == EntityRemoveEvent.Cause.DESPAWN) {
             plugin.removeProtection(protection);
         }
     }
