@@ -100,7 +100,6 @@ import static org.popcraft.bolt.util.BoltComponents.translateRaw;
 
 public final class EntityListener extends InteractionListener implements Listener {
     private static final SourceResolver ENTITY_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.ENTITY));
-    private static final CreatureSpawnEvent.SpawnReason REANIMATE = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "REANIMATE").orElse(null);
     private final Map<NamespacedKey, UUID> spawnEntityPlayers = new ConcurrentHashMap<>();
     private final Map<BlockLocation, BlockProtection> reanimatedCopperGolems = new ConcurrentHashMap<>();
 
@@ -136,8 +135,7 @@ public final class EntityListener extends InteractionListener implements Listene
             if (player != null) {
                 handleEntityPlacementByPlayer(entity, player);
             }
-        } else if (entity instanceof CopperGolem && e.getSpawnReason().equals(REANIMATE)) {
-            // Future: use CreatureSpawnEvent.SpawnReason.REANIMATE
+        } else if (entity instanceof CopperGolem && CreatureSpawnEvent.SpawnReason.REANIMATE.equals(e.getSpawnReason())) {
             // A copper golem statue was reanimated. Transfer the protection over to the golem.
             final Location location = e.getLocation();
             final BlockLocation blockLocation = new BlockLocation(entity.getWorld().getName(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
