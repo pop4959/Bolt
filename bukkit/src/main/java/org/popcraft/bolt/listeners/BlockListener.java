@@ -83,7 +83,6 @@ import static org.popcraft.bolt.util.BoltComponents.translateRaw;
 public final class BlockListener extends InteractionListener implements Listener {
     private static final SourceResolver BLOCK_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.BLOCK));
     private static final Set<Material> DYES = Set.of(Material.WHITE_DYE, Material.ORANGE_DYE, Material.MAGENTA_DYE, Material.LIGHT_BLUE_DYE, Material.YELLOW_DYE, Material.LIME_DYE, Material.PINK_DYE, Material.GRAY_DYE, Material.LIGHT_GRAY_DYE, Material.CYAN_DYE, Material.PURPLE_DYE, Material.BLUE_DYE, Material.BROWN_DYE, Material.GREEN_DYE, Material.RED_DYE, Material.BLACK_DYE);
-    private static final Tag<Material> WOODEN_SHELVES = Bukkit.getTag(Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft("wooden_shelves"), Material.class);
 
     public BlockListener(final BoltPlugin plugin) {
         super(plugin);
@@ -395,7 +394,7 @@ public final class BlockListener extends InteractionListener implements Listener
     @EventHandler
     public void onBlockMultiPlace(final BlockMultiPlaceEvent e) {
         // This event is fired when placing a shelf that would immediately connect to another shelf.
-        if (WOODEN_SHELVES != null && WOODEN_SHELVES.isTagged(e.getBlock().getType())) {
+        if (Tag.WOODEN_SHELVES.isTagged(e.getBlock().getType())) {
             for (final BlockState blockState : e.getReplacedBlockStates()) {
                 final Protection protection = plugin.findProtection(blockState.getBlock());
                 if (!plugin.canAccess(protection, e.getPlayer(), Permission.DESTROY)) {
