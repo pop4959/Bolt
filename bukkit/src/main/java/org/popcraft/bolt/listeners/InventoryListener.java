@@ -25,19 +25,10 @@ import org.popcraft.bolt.source.SourceResolver;
 import org.popcraft.bolt.source.SourceTypeResolver;
 import org.popcraft.bolt.source.SourceTypes;
 import org.popcraft.bolt.util.BoltPlayer;
-import org.popcraft.bolt.util.EnumUtil;
 import org.popcraft.bolt.util.Permission;
 
 public final class InventoryListener implements Listener {
     private static final SourceResolver BLOCK_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.BLOCK));
-
-    // These exist only in newer versions of 1.21.4 and only in Paper.
-    private static final InventoryAction PICKUP_FROM_BUNDLE = EnumUtil.valueOf(InventoryAction.class, "PICKUP_FROM_BUNDLE").orElse(null);
-    private static final InventoryAction PICKUP_ALL_INTO_BUNDLE = EnumUtil.valueOf(InventoryAction.class, "PICKUP_ALL_INTO_BUNDLE").orElse(null);
-    private static final InventoryAction PICKUP_SOME_INTO_BUNDLE = EnumUtil.valueOf(InventoryAction.class, "PICKUP_SOME_INTO_BUNDLE").orElse(null);
-    private static final InventoryAction PLACE_FROM_BUNDLE = EnumUtil.valueOf(InventoryAction.class, "PLACE_FROM_BUNDLE").orElse(null);
-    private static final InventoryAction PLACE_ALL_INTO_BUNDLE = EnumUtil.valueOf(InventoryAction.class, "PLACE_ALL_INTO_BUNDLE").orElse(null);
-    private static final InventoryAction PLACE_SOME_INTO_BUNDLE = EnumUtil.valueOf(InventoryAction.class, "PLACE_SOME_INTO_BUNDLE").orElse(null);
 
     private final BoltPlugin plugin;
 
@@ -87,10 +78,12 @@ public final class InventoryListener implements Listener {
             return;
         }
         final boolean shouldCancel = switch (action) {
-            case PLACE_ALL, PLACE_ONE, PLACE_SOME -> !plugin.canAccess(protection, player, Permission.DEPOSIT);
-            case COLLECT_TO_CURSOR, DROP_ALL_SLOT, DROP_ONE_SLOT, PICKUP_ALL, PICKUP_HALF, PICKUP_ONE, PICKUP_SOME ->
+            case PLACE_ALL, PLACE_ONE, PLACE_SOME, PLACE_FROM_BUNDLE, PLACE_ALL_INTO_BUNDLE, PLACE_SOME_INTO_BUNDLE ->
+                    !plugin.canAccess(protection, player, Permission.DEPOSIT);
+            case COLLECT_TO_CURSOR, DROP_ALL_SLOT, DROP_ONE_SLOT, PICKUP_ALL, PICKUP_HALF, PICKUP_ONE, PICKUP_SOME,
+                 PICKUP_FROM_BUNDLE, PICKUP_ALL_INTO_BUNDLE, PICKUP_SOME_INTO_BUNDLE ->
                     !plugin.canAccess(protection, player, Permission.WITHDRAW);
-            case HOTBAR_MOVE_AND_READD, SWAP_WITH_CURSOR, UNKNOWN ->
+            case SWAP_WITH_CURSOR, UNKNOWN ->
                     !plugin.canAccess(protection, player, Permission.DEPOSIT, Permission.WITHDRAW);
             case MOVE_TO_OTHER_INVENTORY ->
                     !plugin.canAccess(protection, player, InventoryType.PLAYER.equals(clickedInventoryType) ? Permission.DEPOSIT : Permission.WITHDRAW);
@@ -104,14 +97,7 @@ public final class InventoryListener implements Listener {
                     yield !plugin.canAccess(protection, player, Permission.WITHDRAW);
                 }
             }
-            default -> {
-                if (action == PICKUP_FROM_BUNDLE || action == PICKUP_ALL_INTO_BUNDLE || action == PICKUP_SOME_INTO_BUNDLE) {
-                    yield !plugin.canAccess(protection, player, Permission.WITHDRAW);
-                } else if (action == PLACE_FROM_BUNDLE || action == PLACE_ALL_INTO_BUNDLE || action == PLACE_SOME_INTO_BUNDLE) {
-                    yield !plugin.canAccess(protection, player, Permission.DEPOSIT);
-                }
-                yield true;
-            }
+            default -> true;
         };
         if (shouldCancel) {
             e.setCancelled(true);
@@ -186,7 +172,8 @@ public final class InventoryListener implements Listener {
         final InventoryHolder holder = inventory.getHolder(false);
         return switch (holder) {
             case final Entity entity -> plugin.findProtection(entity);
-            case final BlockInventoryHolder blockInventoryHolder -> plugin.findProtection(blockInventoryHolder.getBlock());
+            case final BlockInventoryHolder blockInventoryHolder ->
+                    plugin.findProtection(blockInventoryHolder.getBlock());
             case final DoubleChest doubleChest -> plugin.findProtection(doubleChest.getLocation().getBlock());
             case null, default -> null;
         };
