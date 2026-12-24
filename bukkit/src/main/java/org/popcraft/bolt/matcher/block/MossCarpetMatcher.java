@@ -10,7 +10,6 @@ import java.util.Collections;
 import java.util.Set;
 
 public class MossCarpetMatcher implements BlockMatcher {
-    // Future: make immutable
     private static final Set<Material> MOSS_CARPETS = Set.of(Material.MOSS_CARPET, Material.PALE_MOSS_CARPET);
     private boolean enabled;
 
