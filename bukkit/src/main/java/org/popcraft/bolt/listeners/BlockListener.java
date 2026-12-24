@@ -6,10 +6,8 @@ import io.papermc.paper.event.block.BlockBreakBlockEvent;
 import io.papermc.paper.event.block.BlockPreDispenseEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -238,8 +236,7 @@ public final class BlockListener extends InteractionListener implements Listener
         }
         final Player player = e.getPlayer();
         // The below handles only special cases for block placement (replacing and placement causing modification)
-        // Future: use BlockData.isReplaceable, which is only available from Paper 1.21.10 onwards.
-        if (Tag.REPLACEABLE.isTagged(replaced.getType())) {
+        if (replaced.getBlockData().isReplaceable()) {
             // Prevent deletion of protected blocks by them getting replaced.
             if (!plugin.canAccess(block, player, Permission.DESTROY)) {
                 e.setCancelled(true);
@@ -259,8 +256,7 @@ public final class BlockListener extends InteractionListener implements Listener
         final Block block = e.getBlock();
 
         final BlockState replaced = e.getBlockReplacedState();
-        // Future: use BlockData.isReplaceable, which is only available from Paper 1.21.10 onwards.
-        final boolean modification = !replaced.getType().isAir() && !Tag.REPLACEABLE.isTagged(replaced.getType());
+        final boolean modification = !replaced.getType().isAir() && !replaced.getBlockData().isReplaceable();
 
         if (!modification && (block.getType().equals(Material.JACK_O_LANTERN) || block.getType().equals(Material.CARVED_PUMPKIN))) {
             final BlockLocation location = new BlockLocation(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
