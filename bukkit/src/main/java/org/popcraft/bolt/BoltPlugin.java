@@ -97,7 +97,6 @@ import org.popcraft.bolt.matcher.block.MushroomMatcher;
 import org.popcraft.bolt.matcher.block.NetherWartMatcher;
 import org.popcraft.bolt.matcher.block.PaintingMatcher;
 import org.popcraft.bolt.matcher.block.PinkPetalsMatcher;
-import org.popcraft.bolt.matcher.block.PointedDripstoneMatcher;
 import org.popcraft.bolt.matcher.block.PortalMatcher;
 import org.popcraft.bolt.matcher.block.PressurePlateMatcher;
 import org.popcraft.bolt.matcher.block.RailMatcher;
@@ -182,7 +181,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             new CarpetMatcher(), new PortalMatcher(), new SmallDripleafMatcher(), new BigDripleafMatcher(),
             new ScaffoldingMatcher(), new MossCarpetMatcher(), new MushroomMatcher(), new NetherWartMatcher(),
             new SweetBerryBushMatcher(), new ChorusMatcher(), new GrassMatcher(), new TallGrassMatcher(),
-            new DeadBushMatcher(), new HangingRootsMatcher(), new PointedDripstoneMatcher(), new FireMatcher(),
+            new DeadBushMatcher(), new HangingRootsMatcher(), new FireMatcher(),
             new LilyPadMatcher(), new RepeaterMatcher(), new SpeleothemMatcher(), new SporeBlossomMatcher(),
             new SoulFireMatcher(), new FrogspawnMatcher(), new MangrovePropaguleMatcher(), new MultipleFacingMatcher(),
             new HangingSignMatcher(), new PinkPetalsMatcher(), new ShelfMushroomMatcher(), new CushionMatcher());
