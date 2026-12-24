@@ -6,6 +6,7 @@ import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -75,7 +76,6 @@ import org.popcraft.bolt.event.LockEntityEvent;
 import org.popcraft.bolt.lang.Translation;
 import org.popcraft.bolt.listeners.adapter.EntityBreakEventListener;
 import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
-import org.popcraft.bolt.listeners.adapter.WindChargeExplosionListener;
 import org.popcraft.bolt.protection.BlockProtection;
 import org.popcraft.bolt.protection.EntityProtection;
 import org.popcraft.bolt.protection.Protection;
@@ -883,14 +883,7 @@ public final class EntityListener extends InteractionListener implements Listene
 
     @EventHandler
     public void onEntityExplode(final EntityExplodeEvent e) {
-        if (WindChargeExplosionListener.canUse()) {
-            return; // Already handled below
-        }
-        e.blockList().removeIf(plugin::isProtected);
-    }
-
-    public void onEntityExplodeNew(final EntityExplodeEvent e, final boolean trigger) {
-        if (trigger) {
+        if (e.getExplosionResult().equals(ExplosionResult.TRIGGER_BLOCK)) {
             e.blockList().removeIf(block -> {
                 final Protection protection = plugin.findProtection(block);
                 if (protection == null) {
