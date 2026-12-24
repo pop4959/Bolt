@@ -36,7 +36,6 @@ import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.EntityMountEvent;
@@ -956,7 +955,7 @@ public final class EntityListener extends InteractionListener implements Listene
         }
     }
 
-    public <E extends EntityEvent & Cancellable> void onEntityConstruct(E e, List<Block> blocks) {
+    public void onEntityConstruct(final Entity entity, final List<Block> blocks, final Cancellable e) {
         UUID player = null;
         for (final Block block : blocks) {
             if (plugin.isProtected(block)) {
@@ -973,8 +972,8 @@ public final class EntityListener extends InteractionListener implements Listene
         if (player != null) {
             // According to Javadocs, this event doesn't guarantee the entity will spawn, so we keep track of it again
             // until the spawn event.
-            spawnEntityPlayers.put(e.getEntityType().getKey(), player);
-            SchedulerUtil.schedule(plugin, e.getEntity(), () -> spawnEntityPlayers.remove(e.getEntityType().getKey()));
+            spawnEntityPlayers.put(entity.getType().getKey(), player);
+            SchedulerUtil.schedule(plugin, entity, () -> spawnEntityPlayers.remove(entity.getType().getKey()));
         }
     }
 
