@@ -6,7 +6,6 @@ import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import io.papermc.paper.event.entity.ItemTransportingEntityValidateTargetEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
 import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -96,14 +95,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
 import static org.popcraft.bolt.util.BoltComponents.translateRaw;
 
 public final class EntityListener extends InteractionListener implements Listener {
     private static final SourceResolver ENTITY_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.ENTITY));
     private static final CreatureSpawnEvent.SpawnReason REANIMATE = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "REANIMATE").orElse(null);
-    private static final CreatureSpawnEvent.SpawnReason BUILD_COPPERGOLEM = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "BUILD_COPPERGOLEM").orElse(null);
     private final Map<NamespacedKey, UUID> spawnEntityPlayers = new ConcurrentHashMap<>();
     private final Map<BlockLocation, BlockProtection> reanimatedCopperGolems = new ConcurrentHashMap<>();
 
@@ -130,8 +127,7 @@ public final class EntityListener extends InteractionListener implements Listene
     @EventHandler
     public void onCreatureSpawn(final CreatureSpawnEvent e) {
         final Entity entity = e.getEntity();
-        if (CreatureSpawnEvent.SpawnReason.SPAWNER_EGG.equals(e.getSpawnReason()) || e.getSpawnReason().equals(BUILD_COPPERGOLEM)) {
-            // Future: Use CreatureSpawnEvent.SpawnReason.BUILD_COPPERGOLEM
+        if (CreatureSpawnEvent.SpawnReason.SPAWNER_EGG.equals(e.getSpawnReason()) || CreatureSpawnEvent.SpawnReason.BUILD_COPPERGOLEM.equals(e.getSpawnReason())) {
             final UUID uuid = spawnEntityPlayers.remove(entity.getType().getKey());
             if (uuid == null) {
                 return;
