@@ -52,7 +52,6 @@ import org.popcraft.bolt.access.Access;
 import org.popcraft.bolt.event.LockBlockEvent;
 import org.popcraft.bolt.lang.Translation;
 import org.popcraft.bolt.util.ConnectedShelves;
-import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
 import org.popcraft.bolt.matcher.Match;
 import org.popcraft.bolt.protection.BlockProtection;
 import org.popcraft.bolt.protection.Protection;
@@ -260,8 +259,8 @@ public final class BlockListener extends InteractionListener implements Listener
 
         if (!modification && (block.getType().equals(Material.JACK_O_LANTERN) || block.getType().equals(Material.CARVED_PUMPKIN))) {
             final BlockLocation location = new BlockLocation(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
-            EntityConstructListener.placedPumpkins.put(location, player.getUniqueId());
-            SchedulerUtil.schedule(plugin, block.getLocation(), () -> EntityConstructListener.placedPumpkins.remove(location));
+            EntityListener.placedPumpkins.put(location, player.getUniqueId());
+            SchedulerUtil.schedule(plugin, block.getLocation(), () -> EntityListener.placedPumpkins.remove(location));
         }
 
         // This is actually a block modification, not a replacement, and the block wasn't protected, so don't autoprotect it.

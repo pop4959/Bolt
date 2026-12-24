@@ -2,6 +2,7 @@ package org.popcraft.bolt.listeners;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityZapEvent;
+import io.papermc.paper.event.entity.EntityConstructEvent;
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import io.papermc.paper.event.entity.ItemTransportingEntityValidateTargetEvent;
 import net.kyori.adventure.text.Component;
@@ -29,7 +30,6 @@ import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.EntityMountEvent;
@@ -67,7 +67,6 @@ import org.popcraft.bolt.access.Access;
 import org.popcraft.bolt.event.LockEntityEvent;
 import org.popcraft.bolt.lang.Translation;
 import org.popcraft.bolt.listeners.adapter.EntityBreakEventListener;
-import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
 import org.popcraft.bolt.protection.BlockProtection;
 import org.popcraft.bolt.protection.EntityProtection;
 import org.popcraft.bolt.protection.Protection;
@@ -101,6 +100,7 @@ public final class EntityListener extends InteractionListener implements Listene
     private static final SourceResolver ENTITY_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.ENTITY));
     private final Map<NamespacedKey, UUID> spawnEntityPlayers = new ConcurrentHashMap<>();
     private final Map<BlockLocation, BlockProtection> reanimatedCopperGolems = new ConcurrentHashMap<>();
+    public static final Map<BlockLocation, UUID> placedPumpkins = new ConcurrentHashMap<>();
 
     public EntityListener(final BoltPlugin plugin) {
         super(plugin);
@@ -934,15 +934,16 @@ public final class EntityListener extends InteractionListener implements Listene
         }
     }
 
-    public <E extends EntityEvent & Cancellable> void onEntityConstruct(E e, List<Block> blocks) {
+    @EventHandler
+    public void onEntityConstruct(final EntityConstructEvent e) {
         UUID player = null;
-        for (final Block block : blocks) {
+        for (final Block block : e.getBlocks()) {
             if (plugin.isProtected(block)) {
                 e.setCancelled(true);
                 return;
             }
             final BlockLocation location = new BlockLocation(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
-            final UUID tracked = EntityConstructListener.placedPumpkins.remove(location);
+            final UUID tracked = placedPumpkins.remove(location);
             if (tracked != null) {
                 player = tracked;
             }
