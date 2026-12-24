@@ -15,15 +15,7 @@ import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.EndPortalFrame;
-import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.EntityType;
-import org.bukkit.entity.ItemFrame;
-import org.bukkit.entity.LightningStrike;
-import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
-import org.bukkit.entity.TNTPrimed;
+import org.bukkit.entity.*;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -110,7 +102,6 @@ import static org.popcraft.bolt.util.BoltComponents.translateRaw;
 
 public final class EntityListener extends InteractionListener implements Listener {
     private static final SourceResolver ENTITY_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.ENTITY));
-    private static final EntityType COPPER_GOLEM = EnumUtil.valueOf(EntityType.class, "COPPER_GOLEM").orElse(null);
     private static final CreatureSpawnEvent.SpawnReason REANIMATE = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "REANIMATE").orElse(null);
     private static final CreatureSpawnEvent.SpawnReason BUILD_COPPERGOLEM = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "BUILD_COPPERGOLEM").orElse(null);
     private final Map<NamespacedKey, UUID> spawnEntityPlayers = new ConcurrentHashMap<>();
@@ -149,8 +140,8 @@ public final class EntityListener extends InteractionListener implements Listene
             if (player != null) {
                 handleEntityPlacementByPlayer(entity, player);
             }
-        } else if (entity.getType() == COPPER_GOLEM && e.getSpawnReason().equals(REANIMATE)) {
-            // Future: use instanceof CopperGolem or something. Also, CreatureSpawnEvent.SpawnReason.REANIMATE
+        } else if (entity instanceof CopperGolem && e.getSpawnReason().equals(REANIMATE)) {
+            // Future: use CreatureSpawnEvent.SpawnReason.REANIMATE
             // A copper golem statue was reanimated. Transfer the protection over to the golem.
             final Location location = e.getLocation();
             final BlockLocation blockLocation = new BlockLocation(entity.getWorld().getName(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
@@ -845,8 +836,7 @@ public final class EntityListener extends InteractionListener implements Listene
 
         // This event is called for copper golems solidifying. Transfer the protection over to the statue.
         final EntityProtection entityProtection = plugin.loadProtection(e.getEntity());
-        // Future: can just instanceof CopperGolem or something.
-        if (entityProtection != null && e.getEntity().getType() == COPPER_GOLEM && Tag.COPPER_GOLEM_STATUES.isTagged(e.getTo())) {
+        if (entityProtection != null && e.getEntity() instanceof CopperGolem && Tag.COPPER_GOLEM_STATUES.isTagged(e.getTo())) {
             final BlockProtection newProtection = plugin.createProtection(e.getBlock(), entityProtection.getOwner(), entityProtection.getType());
             newProtection.setBlock(e.getTo().name());
             newProtection.setAccess(entityProtection.getAccess());
@@ -866,10 +856,9 @@ public final class EntityListener extends InteractionListener implements Listene
         final Protection entityProtection = plugin.findProtection(entity);
         final SourceResolver resolver =
                 entityProtection != null ? new BukkitPlayerResolver(this.plugin.getBolt(), entityProtection.getOwner()) : ENTITY_SOURCE_RESOLVER;
-        // Future: replace with entity instanceof CopperGolem or something
-        if (entity instanceof LivingEntity livingEntity && entity.getType() == COPPER_GOLEM) {
+        if (entity instanceof CopperGolem copperGolem) {
             // For copper golems, we know if they're depositing or withdrawing based on if they're holding something.
-            final boolean isPickingUpItem = Objects.requireNonNull(livingEntity.getEquipment()).getItemInMainHand().getAmount() == 0;
+            final boolean isPickingUpItem = Objects.requireNonNull(copperGolem.getEquipment()).getItemInMainHand().getAmount() == 0;
             final String permission = isPickingUpItem ? Permission.WITHDRAW : Permission.DEPOSIT;
             if (!plugin.canAccess(blockProtection, resolver, permission)) {
                 e.setAllowed(false);
