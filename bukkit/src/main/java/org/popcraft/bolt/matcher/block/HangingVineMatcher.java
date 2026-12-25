@@ -6,22 +6,16 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.EntityType;
 import org.popcraft.bolt.matcher.Match;
-import org.popcraft.bolt.util.EnumUtil;
 
 import java.util.HashSet;
 import java.util.Set;
 
 public class HangingVineMatcher implements BlockMatcher {
-    private static final Set<Material> WEEPING_VINES = Set.of(Material.WEEPING_VINES, Material.WEEPING_VINES_PLANT);
-    private static final Material PALE_HANGING_MOSS = EnumUtil.valueOf(Material.class, "PALE_HANGING_MOSS").orElse(null);
+    private static final Set<Material> WEEPING_VINES = Set.of(Material.WEEPING_VINES, Material.WEEPING_VINES_PLANT, Material.PALE_HANGING_MOSS);
     private boolean enabled;
 
     private boolean isHangingVine(Material material) {
-        if (Tag.CAVE_VINES.isTagged(material) || WEEPING_VINES.contains(material)) {
-            return true;
-        }
-        // Future: Replace with Material.PALE_HANGING_MOSS and put into the set with weeping vines
-        return material.equals(PALE_HANGING_MOSS);
+        return Tag.CAVE_VINES.isTagged(material) || WEEPING_VINES.contains(material);
     }
 
     @Override

@@ -6,7 +6,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.MultipleFacing;
 import org.bukkit.entity.EntityType;
 import org.popcraft.bolt.matcher.Match;
-import org.popcraft.bolt.util.EnumUtil;
 
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -14,17 +13,8 @@ import java.util.Set;
 
 public class MultipleFacingMatcher implements BlockMatcher {
     private static final EnumSet<BlockFace> CARTESIAN_FACES = EnumSet.of(BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST, BlockFace.UP, BlockFace.DOWN);
-    // Future: make immutable
-    private static final Set<Material> MULTIPLE_FACING = new HashSet<>(Set.of(Material.SCULK_VEIN, Material.GLOW_LICHEN));
-    private static final Material RESIN_CLUMP = EnumUtil.valueOf(Material.class, "RESIN_CLUMP").orElse(null);
+    private static final Set<Material> MULTIPLE_FACING = Set.of(Material.SCULK_VEIN, Material.GLOW_LICHEN, Material.RESIN_CLUMP);
     private boolean enabled;
-
-    static {
-        // Future: Replace with Material.RESIN_CLUMP
-        if (RESIN_CLUMP != null) {
-            MULTIPLE_FACING.add(RESIN_CLUMP);
-        }
-    }
 
     @Override
     public void initialize(Set<Material> protectableBlocks, Set<EntityType> protectableEntities) {

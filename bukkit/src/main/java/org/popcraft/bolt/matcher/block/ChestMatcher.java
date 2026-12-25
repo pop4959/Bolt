@@ -1,8 +1,7 @@
 package org.popcraft.bolt.matcher.block;
 
-import org.bukkit.Bukkit;
+import com.google.common.collect.ImmutableSet;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -11,21 +10,11 @@ import org.bukkit.entity.EntityType;
 import org.popcraft.bolt.matcher.Match;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.Set;
 
 public class ChestMatcher implements BlockMatcher {
-    // Future: make immutable
-    private static final Set<Material> CHESTS = new HashSet<>(Set.of(Material.CHEST, Material.TRAPPED_CHEST));
-    private static final Tag<Material> COPPER_CHESTS = Bukkit.getTag(Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft("copper_chests"), Material.class);
-
+    private static final Set<Material> CHESTS = ImmutableSet.<Material>builder().add(Material.CHEST, Material.TRAPPED_CHEST).addAll(Tag.COPPER_CHESTS.getValues()).build();
     private boolean enabled;
-    static {
-        // Future: Replace with Tag.COPPER_CHESTS
-        if (COPPER_CHESTS != null) {
-            CHESTS.addAll(COPPER_CHESTS.getValues());
-        }
-    }
 
     @Override
     public void initialize(Set<Material> protectableBlocks, Set<EntityType> protectableEntities) {

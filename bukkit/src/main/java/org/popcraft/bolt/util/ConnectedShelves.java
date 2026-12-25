@@ -1,4 +1,4 @@
-package org.popcraft.bolt.listeners.adapter;
+package org.popcraft.bolt.util;
 
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -11,23 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-// In its separate file so we can use Shelf and SideChaining which only exist in 1.21.9 and above
 public class ConnectedShelves {
-    private static final boolean CAN_USE = classExists();
-
-    private static boolean classExists() {
-        try {
-            Class.forName("org.bukkit.block.data.type.Shelf");
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
-    }
-
-    public static boolean canUse() {
-        return CAN_USE;
-    }
-
     public static List<@NotNull Block> connectedShelves(Block block) {
         if (!(block.getBlockData() instanceof Shelf shelf)) {
             return List.of();

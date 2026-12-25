@@ -13,24 +13,8 @@ import java.util.Set;
 public class SpeleothemMatcher implements BlockMatcher {
     private boolean enabled;
 
-    private static final boolean CAN_USE = classExists();
-
-    private static boolean classExists() {
-        try {
-            Class.forName("org.bukkit.block.data.type.Speleothem");
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
-    }
-
-    public static boolean canUse() {
-        return CAN_USE;
-    }
-
     @Override
     public void initialize(Set<Material> protectableBlocks, Set<EntityType> protectableEntities) {
-        if (!canUse()) return;
         enabled = protectableBlocks.stream().anyMatch(material -> material.createBlockData() instanceof Speleothem);
     }
 

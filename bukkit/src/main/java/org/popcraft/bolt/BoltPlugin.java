@@ -61,10 +61,7 @@ import org.popcraft.bolt.listeners.EntityListener;
 import org.popcraft.bolt.listeners.InventoryListener;
 import org.popcraft.bolt.listeners.PlayerListener;
 import org.popcraft.bolt.listeners.adapter.EntityBreakEventListener;
-import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
-import org.popcraft.bolt.listeners.adapter.ItemTransportingEntityValidateTargetEventListener;
 import org.popcraft.bolt.listeners.adapter.JukeboxPlaylistAdvanceEventListener;
-import org.popcraft.bolt.listeners.adapter.WindChargeExplosionListener;
 import org.popcraft.bolt.matcher.Match;
 import org.popcraft.bolt.matcher.block.AmethystClusterMatcher;
 import org.popcraft.bolt.matcher.block.BannerMatcher;
@@ -101,7 +98,6 @@ import org.popcraft.bolt.matcher.block.MushroomMatcher;
 import org.popcraft.bolt.matcher.block.NetherWartMatcher;
 import org.popcraft.bolt.matcher.block.PaintingMatcher;
 import org.popcraft.bolt.matcher.block.PinkPetalsMatcher;
-import org.popcraft.bolt.matcher.block.PointedDripstoneMatcher;
 import org.popcraft.bolt.matcher.block.PortalMatcher;
 import org.popcraft.bolt.matcher.block.PressurePlateMatcher;
 import org.popcraft.bolt.matcher.block.RailMatcher;
@@ -146,6 +142,7 @@ import org.popcraft.bolt.util.BoltComponents;
 import org.popcraft.bolt.util.BoltPlayer;
 import org.popcraft.bolt.util.BukkitPlayerResolver;
 import org.popcraft.bolt.util.EnumUtil;
+import org.popcraft.bolt.util.FoliaUtil;
 import org.popcraft.bolt.util.Group;
 import org.popcraft.bolt.util.HangingCache;
 import org.popcraft.bolt.util.Mode;
@@ -185,7 +182,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             new CarpetMatcher(), new PortalMatcher(), new SmallDripleafMatcher(), new BigDripleafMatcher(),
             new ScaffoldingMatcher(), new MossCarpetMatcher(), new MushroomMatcher(), new NetherWartMatcher(),
             new SweetBerryBushMatcher(), new ChorusMatcher(), new GrassMatcher(), new TallGrassMatcher(),
-            new DeadBushMatcher(), new HangingRootsMatcher(), new PointedDripstoneMatcher(), new FireMatcher(),
+            new DeadBushMatcher(), new HangingRootsMatcher(), new FireMatcher(),
             new LilyPadMatcher(), new RepeaterMatcher(), new SpeleothemMatcher(), new SporeBlossomMatcher(),
             new SoulFireMatcher(), new FrogspawnMatcher(), new MangrovePropaguleMatcher(), new MultipleFacingMatcher(),
             new HangingSignMatcher(), new PinkPetalsMatcher(), new ShelfMushroomMatcher(), new CushionMatcher());
@@ -248,12 +245,19 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
         this.bolt = new Bolt(new SimpleProtectionCache(new SQLStore(databaseConfiguration)));
         this.transferRequests = new TransferRequests(this);
         reload();
+        // Non-reloadable config option
+        this.enableHangingCache = getConfig().getBoolean("settings.entities.experimental-matcher-optimization", false);
+        if (enableHangingCache && FoliaUtil.isFolia()) {
+            getLogger().warning("settings.entities.experimental-matcher-optimization is not supported on Folia and has been disabled.");
+            this.enableHangingCache = false;
+        }
+        this.hangingCache = new HangingCache(this, enableHangingCache);
         BoltComponents.enable();
         registerEvents();
+        hangingCache.addLoadedEntities();
         registerCommands();
         this.callbackManager = new CallbackManager(this);
         this.eventBus = new SimpleEventBus<>(Event.class);
-        this.hangingCache = new HangingCache(this);
         profileCache.load();
         final Metrics metrics = new Metrics(this, 17711);
         registerCustomCharts(metrics, databaseConfiguration);
@@ -285,7 +289,6 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
         this.doorsCloseAfter = getConfig().getInt("doors.close-after", 0);
         this.doorsFixPlugins = getConfig().getBoolean("doors.fix-plugins", false);
         this.blocksDispensersLockBlocks = getConfig().getBoolean("settings.blocks.dispensers-lock-blocks", true);
-        this.enableHangingCache = getConfig().getBoolean("settings.entities.experimental-matcher-optimization", false);
         this.entitiesAllowVoidDamage =  getConfig().getBoolean("settings.entities.allow-void-damage", true);
         this.entitiesAllowLivingEnvironmentDamage =  getConfig().getBoolean("settings.entities.allow-living-entity-environment-damage", false);
         this.entitiesAllowLivingPlayerDamage =  getConfig().getBoolean("settings.entities.allow-living-entity-player-damage", false);
@@ -503,17 +506,8 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
         pluginManager.registerEvents(new BlockListener(this), this);
         final EntityListener entityListener = new EntityListener(this);
         pluginManager.registerEvents(entityListener, this);
-        if (ItemTransportingEntityValidateTargetEventListener.canUse()) {
-            pluginManager.registerEvents(new ItemTransportingEntityValidateTargetEventListener(entityListener::onItemTransportingEntityValidateTarget), this);
-        }
         if (EntityBreakEventListener.canUse()) {
-            pluginManager.registerEvents(new EntityBreakEventListener(entityListener::onEntityBreak, entityListener::onEntityBreakByEntity), this);
-        }
-        if (WindChargeExplosionListener.canUse()) {
-            pluginManager.registerEvents(new WindChargeExplosionListener(entityListener::onEntityExplodeNew), this);
-        }
-        if (EntityConstructListener.canUse()) {
-            pluginManager.registerEvents(new EntityConstructListener(entityListener::onEntityConstruct), this);
+            pluginManager.registerEvents(new EntityBreakEventListener(entityListener::onEntityBreak, entityListener::onEntityBreakByEntity, entityListener::onEntityBreakByEntityMonitor), this);
         }
         final InventoryListener inventoryListener = new InventoryListener(this);
         pluginManager.registerEvents(inventoryListener, this);
@@ -795,6 +789,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             bolt.getStore().saveBlockProtection(blockProtection);
         } else if (protection instanceof final EntityProtection entityProtection) {
             bolt.getStore().saveEntityProtection(entityProtection);
+            hangingCache.onProtectionSaved(entityProtection);
         }
     }
 
@@ -807,6 +802,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             bolt.getStore().removeBlockProtection(blockProtection);
         } else if (protection instanceof final EntityProtection entityProtection) {
             bolt.getStore().removeEntityProtection(entityProtection);
+            hangingCache.onProtectionRemoved(entityProtection);
         }
         transferRequests.clear(protection.getId());
     }

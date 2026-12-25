@@ -1,11 +1,13 @@
 package org.popcraft.bolt.listeners;
 
-import com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
-import io.papermc.paper.event.entity.EntityKnockbackEvent;
+import com.destroystokyo.paper.event.entity.EntityZapEvent;
+import io.papermc.paper.event.entity.EntityConstructEvent;
+import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
+import io.papermc.paper.event.entity.ItemTransportingEntityValidateTargetEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
+import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -14,12 +16,15 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.EndPortalFrame;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.LightningStrike;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -34,7 +39,6 @@ import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.EntityMountEvent;
@@ -72,8 +76,6 @@ import org.popcraft.bolt.access.Access;
 import org.popcraft.bolt.event.LockEntityEvent;
 import org.popcraft.bolt.lang.Translation;
 import org.popcraft.bolt.listeners.adapter.EntityBreakEventListener;
-import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
-import org.popcraft.bolt.listeners.adapter.WindChargeExplosionListener;
 import org.popcraft.bolt.protection.BlockProtection;
 import org.popcraft.bolt.protection.EntityProtection;
 import org.popcraft.bolt.protection.Protection;
@@ -85,7 +87,6 @@ import org.popcraft.bolt.util.BlockLocation;
 import org.popcraft.bolt.util.BoltComponents;
 import org.popcraft.bolt.util.BoltPlayer;
 import org.popcraft.bolt.util.BukkitPlayerResolver;
-import org.popcraft.bolt.util.EnumUtil;
 import org.popcraft.bolt.util.Mode;
 import org.popcraft.bolt.util.Permission;
 import org.popcraft.bolt.util.Profiles;
@@ -101,18 +102,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
 import static org.popcraft.bolt.util.BoltComponents.translateRaw;
 
 public final class EntityListener extends InteractionListener implements Listener {
     private static final SourceResolver ENTITY_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.ENTITY));
-    private static final EntityType COPPER_GOLEM = EnumUtil.valueOf(EntityType.class, "COPPER_GOLEM").orElse(null);
-    private static final Tag<Material> COPPER_GOLEM_STATUES = Bukkit.getTag(Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft("copper_golem_statues"), Material.class);
-    private static final CreatureSpawnEvent.SpawnReason REANIMATE = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "REANIMATE").orElse(null);
-    private static final CreatureSpawnEvent.SpawnReason BUILD_COPPERGOLEM = EnumUtil.valueOf(CreatureSpawnEvent.SpawnReason.class, "BUILD_COPPERGOLEM").orElse(null);
     private final Map<NamespacedKey, UUID> spawnEntityPlayers = new ConcurrentHashMap<>();
     private final Map<BlockLocation, BlockProtection> reanimatedCopperGolems = new ConcurrentHashMap<>();
+    public static final Map<BlockLocation, UUID> placedPumpkins = new ConcurrentHashMap<>();
 
     public EntityListener(final BoltPlugin plugin) {
         super(plugin);
@@ -137,8 +134,7 @@ public final class EntityListener extends InteractionListener implements Listene
     @EventHandler
     public void onCreatureSpawn(final CreatureSpawnEvent e) {
         final Entity entity = e.getEntity();
-        if (CreatureSpawnEvent.SpawnReason.SPAWNER_EGG.equals(e.getSpawnReason()) || e.getSpawnReason().equals(BUILD_COPPERGOLEM)) {
-            // Future: Use CreatureSpawnEvent.SpawnReason.BUILD_COPPERGOLEM
+        if (CreatureSpawnEvent.SpawnReason.SPAWNER_EGG.equals(e.getSpawnReason()) || CreatureSpawnEvent.SpawnReason.BUILD_COPPERGOLEM.equals(e.getSpawnReason())) {
             final UUID uuid = spawnEntityPlayers.remove(entity.getType().getKey());
             if (uuid == null) {
                 return;
@@ -147,8 +143,7 @@ public final class EntityListener extends InteractionListener implements Listene
             if (player != null) {
                 handleEntityPlacementByPlayer(entity, player);
             }
-        } else if (entity.getType() == COPPER_GOLEM && e.getSpawnReason().equals(REANIMATE)) {
-            // Future: use instanceof CopperGolem or something. Also, CreatureSpawnEvent.SpawnReason.REANIMATE
+        } else if (entity instanceof CopperGolem && CreatureSpawnEvent.SpawnReason.REANIMATE.equals(e.getSpawnReason())) {
             // A copper golem statue was reanimated. Transfer the protection over to the golem.
             final Location location = e.getLocation();
             final BlockLocation blockLocation = new BlockLocation(entity.getWorld().getName(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
@@ -205,8 +200,9 @@ public final class EntityListener extends InteractionListener implements Listene
             return;
         }
         final EntityProtection newProtection = plugin.createProtection(entity, player.getUniqueId(), access.type());
-        plugin.saveProtection(newProtection);
+        // The entity isn't in the world yet, so it can't be looked up by protection UUID in the cache.
         plugin.getHangingCache().addToCache(entity);
+        plugin.saveProtection(newProtection);
         if (!plugin.player(player.getUniqueId()).hasMode(Mode.NOSPAM)) {
             BoltComponents.sendMessage(
                     player,
@@ -218,7 +214,8 @@ public final class EntityListener extends InteractionListener implements Listene
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    // EntityDeathEvent is cancellable, so only clean up once it's certain the entity died.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityDeath(final EntityDeathEvent e) {
         final Entity entity = e.getEntity();
         final Protection protection = plugin.findProtection(entity);
@@ -257,30 +254,26 @@ public final class EntityListener extends InteractionListener implements Listene
         }
 
         if (damager instanceof final Player player) {
-            if (!handlePlayerEntityInteraction(player, entity, Permission.DESTROY, true)) {
-                return;
+            if (handlePlayerEntityInteraction(player, entity, Permission.DESTROY, true) && forbidDamagingEntity(player, entity)) {
+                e.setCancelled(true);
             }
-        } else if (!plugin.isProtected(entity)) {
             return;
         }
-
-        if (forbidDamagingEntity(damager, entity)) {
+        final Protection protection = plugin.findProtection(entity);
+        if (protection != null && forbidNonPlayerDamage(protection, damager, entity)) {
             e.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onEntityKnockbackByEntity(final EntityKnockbackByEntityEvent e) {
-        // We reach here after attacks with piercing_weapon or kinetic_weapon, present by default on spears, even when cancelled.
-        // Working around a Paper bug.
-        final Entity damager = getDamagerSource(e.getHitBy());
-        final LivingEntity entity = e.getEntity();
-        if (!(damager instanceof final Player player) || e.getCause() != EntityKnockbackEvent.Cause.ENTITY_ATTACK || !forbidDamagingEntity(damager, entity)) {
+    public void onEntityPushedByEntityAttack(final EntityPushedByEntityAttackEvent e) {
+        // A player who couldn't have damaged the entity also shouldn't be able to push it, for example into the void.
+        // Knockback can be applied even when the damage that caused it was cancelled.
+        final Entity entity = e.getEntity();
+        if (!(getDamagerSource(e.getPushedBy()) instanceof final Player player) || !forbidDamagingEntity(player, entity)) {
             return;
         }
-        final Protection protection = plugin.findProtection(entity);
-        // The player couldn't have attacked the entity, so they also shouldn't be able to knockback it.
-        if (!plugin.canAccess(protection, player, Permission.DESTROY)) {
+        if (!plugin.canAccess(plugin.findProtection(entity), player, Permission.DESTROY)) {
             e.setCancelled(true);
         }
     }
@@ -308,48 +301,37 @@ public final class EntityListener extends InteractionListener implements Listene
         onEntityBreakByEntity(e.getEntity(), e.getRemover(), e);
     }
 
+    // The protection itself is removed in onEntityRemove, once the entity is actually gone.
     public void onEntityBreakByEntity(final Entity entity, final Entity remover, Cancellable e) {
         final Entity removerSource = getDamagerSource(remover);
-        final Protection protection = plugin.findProtection(entity);
         if (removerSource instanceof final Player player) {
-            if (!handlePlayerEntityInteraction(player, entity, Permission.DESTROY, true)) {
-                if (protection == null) {
-                    return;
-                }
-                plugin.getHangingCache().removeFromCache(entity);
-                plugin.removeProtection(protection);
-                if (plugin.canAccess(protection, player, Permission.DESTROY)) {
-                    BoltComponents.sendMessage(
-                            player,
-                            Translation.CLICK_UNLOCKED,
-                            plugin.isUseActionBar(),
-                            Placeholder.component(Translation.Placeholder.PROTECTION_TYPE, Protections.protectionType(protection, player)),
-                            Placeholder.component(Translation.Placeholder.PROTECTION, Protections.displayType(protection, player))
-                    );
-                }
+            if (handlePlayerEntityInteraction(player, entity, Permission.DESTROY, true) && forbidDamagingEntity(player, entity)) {
+                e.setCancelled(true);
             }
-        } else if (protection == null) {
             return;
         }
-
-        if (forbidDamagingEntity(removerSource, entity)) {
+        final Protection protection = plugin.findProtection(entity);
+        if (protection != null && forbidNonPlayerDamage(protection, removerSource, entity)) {
             e.setCancelled(true);
-        } else if (protection != null) {
-            plugin.getHangingCache().removeFromCache(entity);
-            plugin.removeProtection(protection);
         }
     }
 
-    public void onEntityBreak(final Entity entity, Cancellable e) {
-        final Protection protection = plugin.findProtection(entity);
-        if (protection == null) {
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHangingBreakByEntityMonitor(final HangingBreakByEntityEvent e) {
+        if (EntityBreakEventListener.canUse()) {
             return;
         }
-        if (forbidDamagingEntity(null, entity)) {
+        onEntityBreakByEntityMonitor(e.getEntity(), e.getRemover());
+    }
+
+    public void onEntityBreakByEntityMonitor(final Entity entity, final Entity remover) {
+        sendUnlockedMessage(entity, remover);
+    }
+
+    // The protection itself is removed in onEntityRemove, once the entity is actually gone.
+    public void onEntityBreak(final Entity entity, Cancellable e) {
+        if (plugin.isProtected(entity) && forbidDamagingEntity(null, entity)) {
             e.setCancelled(true);
-        } else {
-            plugin.getHangingCache().removeFromCache(entity);
-            plugin.removeProtection(protection);
         }
     }
 
@@ -439,26 +421,37 @@ public final class EntityListener extends InteractionListener implements Listene
         if (protection == null) {
             return;
         }
+        // The protection itself is removed in onEntityRemove, once the vehicle is actually gone.
         final Entity remover = getDamagerSource(e.getAttacker());
         if (remover instanceof final Player player) {
-            if (plugin.canAccess(protection, player, Permission.DESTROY)) {
-                plugin.removeProtection(protection);
-                BoltComponents.sendMessage(
-                        player,
-                        Translation.CLICK_UNLOCKED,
-                        plugin.isUseActionBar(),
-                        Placeholder.component(Translation.Placeholder.PROTECTION_TYPE, Protections.protectionType(protection, player)),
-                        Placeholder.component(Translation.Placeholder.PROTECTION, Protections.displayType(protection, player))
-                );
-                return;
+            if (!plugin.canAccess(protection, player, Permission.DESTROY) && forbidDamagingEntity(player, vehicle)) {
+                e.setCancelled(true);
             }
-        }
-
-        if (forbidDamagingEntity(remover, vehicle)) {
+        } else if (forbidNonPlayerDamage(protection, remover, vehicle)) {
             e.setCancelled(true);
-        } else {
-            plugin.removeProtection(protection);
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVehicleDestroyMonitor(final VehicleDestroyEvent e) {
+        sendUnlockedMessage(e.getVehicle(), e.getAttacker());
+    }
+
+    private void sendUnlockedMessage(final Entity entity, final Entity remover) {
+        if (!(getDamagerSource(remover) instanceof final Player player)) {
+            return;
+        }
+        final Protection protection = plugin.findProtection(entity);
+        if (protection == null || !plugin.canAccess(protection, player, Permission.DESTROY)) {
+            return;
+        }
+        BoltComponents.sendMessage(
+                player,
+                Translation.CLICK_UNLOCKED,
+                plugin.isUseActionBar(),
+                Placeholder.component(Translation.Placeholder.PROTECTION_TYPE, Protections.protectionType(protection, player)),
+                Placeholder.component(Translation.Placeholder.PROTECTION, Protections.displayType(protection, player))
+        );
     }
 
     @EventHandler
@@ -621,7 +614,19 @@ public final class EntityListener extends InteractionListener implements Listene
 
     @EventHandler
     public void onEntityTransform(final EntityTransformEvent e) {
-        if (plugin.isProtected(e.getTransformedEntity())) {
+        if (plugin.isProtected(e.getEntity())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onEntityZap(final EntityZapEvent e) {
+        final Player player = e.getBolt().getCausingPlayer();
+        if (player == null && plugin.isProtected(e.getEntity())) {
+            e.setCancelled(true);
+            return;
+        }
+        if (player != null && !plugin.canAccess(e.getEntity(), player, Permission.DESTROY)) {
             e.setCancelled(true);
         }
     }
@@ -823,8 +828,7 @@ public final class EntityListener extends InteractionListener implements Listene
         final BlockProtection blockProtection = plugin.loadProtection(e.getBlock());
         if (blockProtection != null && broken && e.getEntity() instanceof Player) {
             // This event is called for axing copper golems. This could cause it to reanimate so we need to keep track of it.
-            // Future: use Tag.COPPER_GOLEM_STATUES
-            if (COPPER_GOLEM_STATUES != null && COPPER_GOLEM_STATUES.isTagged(e.getBlock().getType())) {
+            if (Tag.COPPER_GOLEM_STATUES.isTagged(e.getBlock().getType())) {
                 final BlockLocation location = BlockLocation.fromProtection(blockProtection);
                 reanimatedCopperGolems.put(location, blockProtection);
                 SchedulerUtil.schedule(plugin, e.getEntity(), () -> reanimatedCopperGolems.remove(location));
@@ -834,8 +838,7 @@ public final class EntityListener extends InteractionListener implements Listene
 
         // This event is called for copper golems solidifying. Transfer the protection over to the statue.
         final EntityProtection entityProtection = plugin.loadProtection(e.getEntity());
-        // Future: can just instanceof CopperGolem or something. also use Tag.COPPER_GOLEM_STATUES
-        if (entityProtection != null && e.getEntity().getType() == COPPER_GOLEM && COPPER_GOLEM_STATUES != null && COPPER_GOLEM_STATUES.isTagged(e.getTo())) {
+        if (entityProtection != null && e.getEntity() instanceof CopperGolem && Tag.COPPER_GOLEM_STATUES.isTagged(e.getTo())) {
             final BlockProtection newProtection = plugin.createProtection(e.getBlock(), entityProtection.getOwner(), entityProtection.getType());
             newProtection.setBlock(e.getTo().name());
             newProtection.setAccess(entityProtection.getAccess());
@@ -844,7 +847,10 @@ public final class EntityListener extends InteractionListener implements Listene
         }
     }
 
-    public void onItemTransportingEntityValidateTarget(Entity entity, Block block, Consumer<Boolean> setAllowed) {
+    @EventHandler
+    public void onItemTransportingEntityValidateTarget(final ItemTransportingEntityValidateTargetEvent e) {
+        final Entity entity = e.getEntity();
+        final Block block = e.getBlock();
         final Protection blockProtection = plugin.findProtection(block);
         if (blockProtection == null) {
             return;
@@ -852,33 +858,25 @@ public final class EntityListener extends InteractionListener implements Listene
         final Protection entityProtection = plugin.findProtection(entity);
         final SourceResolver resolver =
                 entityProtection != null ? new BukkitPlayerResolver(this.plugin.getBolt(), entityProtection.getOwner()) : ENTITY_SOURCE_RESOLVER;
-        // Future: replace with entity instanceof CopperGolem or something
-        if (entity instanceof LivingEntity livingEntity && entity.getType() == COPPER_GOLEM) {
+        if (entity instanceof CopperGolem copperGolem) {
             // For copper golems, we know if they're depositing or withdrawing based on if they're holding something.
-            final boolean isPickingUpItem = Objects.requireNonNull(livingEntity.getEquipment()).getItemInMainHand().getAmount() == 0;
+            final boolean isPickingUpItem = Objects.requireNonNull(copperGolem.getEquipment()).getItemInMainHand().getAmount() == 0;
             final String permission = isPickingUpItem ? Permission.WITHDRAW : Permission.DEPOSIT;
             if (!plugin.canAccess(blockProtection, resolver, permission)) {
-                setAllowed.accept(false);
+                e.setAllowed(false);
             }
         } else {
             // A plugin has added the item transporting goal to some other entity. Apparently according to Paper this is
             // valid, but Bolt can't really know what the entity is doing, so just assume both withdrawing and depositing.
             if (!plugin.canAccess(blockProtection, resolver, Permission.WITHDRAW, Permission.DEPOSIT)) {
-                setAllowed.accept(false);
+                e.setAllowed(false);
             }
         }
     }
 
     @EventHandler
     public void onEntityExplode(final EntityExplodeEvent e) {
-        if (WindChargeExplosionListener.canUse()) {
-            return; // Already handled below
-        }
-        e.blockList().removeIf(plugin::isProtected);
-    }
-
-    public void onEntityExplodeNew(final EntityExplodeEvent e, final boolean trigger) {
-        if (trigger) {
+        if (e.getExplosionResult().equals(ExplosionResult.TRIGGER_BLOCK)) {
             e.blockList().removeIf(block -> {
                 final Protection protection = plugin.findProtection(block);
                 if (protection == null) {
@@ -909,10 +907,7 @@ public final class EntityListener extends InteractionListener implements Listene
         if (!plugin.getEnableHangingCache()) {
             return;
         }
-        Entity entity = e.getEntity();
-        if (plugin.isProtectedExact(entity)) {
-            plugin.getHangingCache().removeFromCache(entity);
-        }
+        plugin.getHangingCache().removeFromCache(e.getEntity());
     }
 
     @EventHandler
@@ -925,7 +920,9 @@ public final class EntityListener extends InteractionListener implements Listene
             // Most hanging entities "snap" into place after being teleported, so we need to wait a tick for that to happen
             SchedulerUtil.schedule(plugin, entity, () -> {
                 plugin.getHangingCache().removeFromCache(entity);
-                plugin.getHangingCache().addToCache(entity);
+                if (entity.isValid() && plugin.isProtectedExact(entity)) {
+                    plugin.getHangingCache().addToCache(entity);
+                }
             });
         }
     }
@@ -937,20 +934,25 @@ public final class EntityListener extends InteractionListener implements Listene
             return;
         }
         // Last resort event. We can't cancel it, all we can do is clean up stale DB entries.
-        if (e.getCause() == EntityRemoveEvent.Cause.DEATH || e.getCause() == EntityRemoveEvent.Cause.OUT_OF_WORLD) {
+        if (e.getCause() == EntityRemoveEvent.Cause.DEATH
+                || e.getCause() == EntityRemoveEvent.Cause.OUT_OF_WORLD
+                || e.getCause() == EntityRemoveEvent.Cause.EXPLODE
+                || e.getCause() == EntityRemoveEvent.Cause.DROP
+                || e.getCause() == EntityRemoveEvent.Cause.DESPAWN) {
             plugin.removeProtection(protection);
         }
     }
 
-    public <E extends EntityEvent & Cancellable> void onEntityConstruct(E e, List<Block> blocks) {
+    @EventHandler
+    public void onEntityConstruct(final EntityConstructEvent e) {
         UUID player = null;
-        for (final Block block : blocks) {
+        for (final Block block : e.getBlocks()) {
             if (plugin.isProtected(block)) {
                 e.setCancelled(true);
                 return;
             }
             final BlockLocation location = new BlockLocation(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
-            final UUID tracked = EntityConstructListener.placedPumpkins.remove(location);
+            final UUID tracked = placedPumpkins.remove(location);
             if (tracked != null) {
                 player = tracked;
             }
@@ -970,6 +972,32 @@ public final class EntityListener extends InteractionListener implements Listene
         } else {
             return damager;
         }
+    }
+
+    /**
+     * Finds the player who indirectly caused damage dealt by {@code damager}, in simple cases.
+     * Anything not simple counts as environmental damage.
+     */
+    private @Nullable Player getIndirectPlayerSource(final @Nullable Entity damager) {
+        if (damager instanceof final TNTPrimed tnt && getDamagerSource(tnt.getSource()) instanceof final Player player) {
+            return player;
+        }
+        if (damager instanceof final LightningStrike lightning && lightning.getCausingEntity() instanceof final Player player) {
+            return player;
+        }
+        return null;
+    }
+
+    /**
+     * Like {@link #forbidDamagingEntity}, for damage not dealt directly by a player. If a player indirectly caused it,
+     * it's treated as damage from that player.
+     */
+    private boolean forbidNonPlayerDamage(final @NotNull Protection protection, final @Nullable Entity damager, final @NotNull Entity victim) {
+        final Player player = getIndirectPlayerSource(damager);
+        if (player == null) {
+            return forbidDamagingEntity(damager, victim);
+        }
+        return !plugin.canAccess(protection, player, Permission.DESTROY) && forbidDamagingEntity(player, victim);
     }
 
     private SourceResolver getDamagerSourceResolver(final Entity damager) {
