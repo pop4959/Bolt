@@ -6,10 +6,8 @@ import io.papermc.paper.event.block.BlockBreakBlockEvent;
 import io.papermc.paper.event.block.BlockPreDispenseEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -53,8 +51,7 @@ import org.popcraft.bolt.BoltPlugin;
 import org.popcraft.bolt.access.Access;
 import org.popcraft.bolt.event.LockBlockEvent;
 import org.popcraft.bolt.lang.Translation;
-import org.popcraft.bolt.listeners.adapter.ConnectedShelves;
-import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
+import org.popcraft.bolt.util.ConnectedShelves;
 import org.popcraft.bolt.matcher.Match;
 import org.popcraft.bolt.protection.BlockProtection;
 import org.popcraft.bolt.protection.Protection;
@@ -83,7 +80,6 @@ import static org.popcraft.bolt.util.BoltComponents.translateRaw;
 public final class BlockListener extends InteractionListener implements Listener {
     private static final SourceResolver BLOCK_SOURCE_RESOLVER = new SourceTypeResolver(Source.of(SourceTypes.BLOCK));
     private static final Set<Material> DYES = Set.of(Material.WHITE_DYE, Material.ORANGE_DYE, Material.MAGENTA_DYE, Material.LIGHT_BLUE_DYE, Material.YELLOW_DYE, Material.LIME_DYE, Material.PINK_DYE, Material.GRAY_DYE, Material.LIGHT_GRAY_DYE, Material.CYAN_DYE, Material.PURPLE_DYE, Material.BLUE_DYE, Material.BROWN_DYE, Material.GREEN_DYE, Material.RED_DYE, Material.BLACK_DYE);
-    private static final Tag<Material> WOODEN_SHELVES = Bukkit.getTag(Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft("wooden_shelves"), Material.class);
 
     public BlockListener(final BoltPlugin plugin) {
         super(plugin);
@@ -196,9 +192,8 @@ public final class BlockListener extends InteractionListener implements Listener
                 }
             }
         }
-        // Future: use Tag.WOODEN_SHELVES
         // todo: get slot once api is added for it, but then need to watch out for powered shelves, which always make a swap operation
-        if (WOODEN_SHELVES != null && WOODEN_SHELVES.isTagged(clicked.getType()) && ConnectedShelves.canUse()) {
+        if (Tag.WOODEN_SHELVES.isTagged(clicked.getType())) {
             // Require the player to be able to access all connected shelves
             final List<Block> connected = ConnectedShelves.connectedShelves(clicked);
             for (Block shelf : connected) {
@@ -240,8 +235,7 @@ public final class BlockListener extends InteractionListener implements Listener
         }
         final Player player = e.getPlayer();
         // The below handles only special cases for block placement (replacing and placement causing modification)
-        // Future: use BlockData.isReplaceable, which is only available from Paper 1.21.10 onwards.
-        if (Tag.REPLACEABLE.isTagged(replaced.getType())) {
+        if (replaced.getBlockData().isReplaceable()) {
             // Prevent deletion of protected blocks by them getting replaced.
             if (!plugin.canAccess(block, player, Permission.DESTROY)) {
                 e.setCancelled(true);
@@ -261,13 +255,12 @@ public final class BlockListener extends InteractionListener implements Listener
         final Block block = e.getBlock();
 
         final BlockState replaced = e.getBlockReplacedState();
-        // Future: use BlockData.isReplaceable, which is only available from Paper 1.21.10 onwards.
-        final boolean modification = !replaced.getType().isAir() && !Tag.REPLACEABLE.isTagged(replaced.getType());
+        final boolean modification = !replaced.getType().isAir() && !replaced.getBlockData().isReplaceable();
 
         if (!modification && (block.getType().equals(Material.JACK_O_LANTERN) || block.getType().equals(Material.CARVED_PUMPKIN))) {
             final BlockLocation location = new BlockLocation(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
-            EntityConstructListener.placedPumpkins.put(location, player.getUniqueId());
-            SchedulerUtil.schedule(plugin, block.getLocation(), () -> EntityConstructListener.placedPumpkins.remove(location));
+            EntityListener.placedPumpkins.put(location, player.getUniqueId());
+            SchedulerUtil.schedule(plugin, block.getLocation(), () -> EntityListener.placedPumpkins.remove(location));
         }
 
         // This is actually a block modification, not a replacement, and the block wasn't protected, so don't autoprotect it.
@@ -396,7 +389,7 @@ public final class BlockListener extends InteractionListener implements Listener
     @EventHandler
     public void onBlockMultiPlace(final BlockMultiPlaceEvent e) {
         // This event is fired when placing a shelf that would immediately connect to another shelf.
-        if (WOODEN_SHELVES != null && WOODEN_SHELVES.isTagged(e.getBlock().getType())) {
+        if (Tag.WOODEN_SHELVES.isTagged(e.getBlock().getType())) {
             for (final BlockState blockState : e.getReplacedBlockStates()) {
                 final Protection protection = plugin.findProtection(blockState.getBlock());
                 if (!plugin.canAccess(protection, e.getPlayer(), Permission.DESTROY)) {

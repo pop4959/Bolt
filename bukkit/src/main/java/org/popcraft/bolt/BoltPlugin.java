@@ -61,9 +61,6 @@ import org.popcraft.bolt.listeners.EntityListener;
 import org.popcraft.bolt.listeners.InventoryListener;
 import org.popcraft.bolt.listeners.PlayerListener;
 import org.popcraft.bolt.listeners.adapter.EntityBreakEventListener;
-import org.popcraft.bolt.listeners.adapter.EntityConstructListener;
-import org.popcraft.bolt.listeners.adapter.ItemTransportingEntityValidateTargetEventListener;
-import org.popcraft.bolt.listeners.adapter.WindChargeExplosionListener;
 import org.popcraft.bolt.matcher.Match;
 import org.popcraft.bolt.matcher.block.AmethystClusterMatcher;
 import org.popcraft.bolt.matcher.block.BannerMatcher;
@@ -100,7 +97,6 @@ import org.popcraft.bolt.matcher.block.MushroomMatcher;
 import org.popcraft.bolt.matcher.block.NetherWartMatcher;
 import org.popcraft.bolt.matcher.block.PaintingMatcher;
 import org.popcraft.bolt.matcher.block.PinkPetalsMatcher;
-import org.popcraft.bolt.matcher.block.PointedDripstoneMatcher;
 import org.popcraft.bolt.matcher.block.PortalMatcher;
 import org.popcraft.bolt.matcher.block.PressurePlateMatcher;
 import org.popcraft.bolt.matcher.block.RailMatcher;
@@ -185,7 +181,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             new CarpetMatcher(), new PortalMatcher(), new SmallDripleafMatcher(), new BigDripleafMatcher(),
             new ScaffoldingMatcher(), new MossCarpetMatcher(), new MushroomMatcher(), new NetherWartMatcher(),
             new SweetBerryBushMatcher(), new ChorusMatcher(), new GrassMatcher(), new TallGrassMatcher(),
-            new DeadBushMatcher(), new HangingRootsMatcher(), new PointedDripstoneMatcher(), new FireMatcher(),
+            new DeadBushMatcher(), new HangingRootsMatcher(), new FireMatcher(),
             new LilyPadMatcher(), new RepeaterMatcher(), new SpeleothemMatcher(), new SporeBlossomMatcher(),
             new SoulFireMatcher(), new FrogspawnMatcher(), new MangrovePropaguleMatcher(), new MultipleFacingMatcher(),
             new HangingSignMatcher(), new PinkPetalsMatcher(), new ShelfMushroomMatcher(), new CushionMatcher());
@@ -509,17 +505,8 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
         pluginManager.registerEvents(new BlockListener(this), this);
         final EntityListener entityListener = new EntityListener(this);
         pluginManager.registerEvents(entityListener, this);
-        if (ItemTransportingEntityValidateTargetEventListener.canUse()) {
-            pluginManager.registerEvents(new ItemTransportingEntityValidateTargetEventListener(entityListener::onItemTransportingEntityValidateTarget), this);
-        }
         if (EntityBreakEventListener.canUse()) {
             pluginManager.registerEvents(new EntityBreakEventListener(entityListener::onEntityBreak, entityListener::onEntityBreakByEntity, entityListener::onEntityBreakByEntityMonitor), this);
-        }
-        if (WindChargeExplosionListener.canUse()) {
-            pluginManager.registerEvents(new WindChargeExplosionListener(entityListener::onEntityExplodeNew), this);
-        }
-        if (EntityConstructListener.canUse()) {
-            pluginManager.registerEvents(new EntityConstructListener(entityListener::onEntityConstruct), this);
         }
         pluginManager.registerEvents(new InventoryListener(this), this);
         pluginManager.registerEvents(new PlayerListener(this), this);
