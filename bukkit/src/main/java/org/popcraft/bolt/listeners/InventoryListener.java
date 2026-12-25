@@ -1,9 +1,11 @@
 package org.popcraft.bolt.listeners;
 
 import com.destroystokyo.paper.event.block.AnvilDamagedEvent;
+import org.bukkit.block.Block;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -143,6 +145,19 @@ public final class InventoryListener implements Listener {
             e.setCancelled(true);
         } else if (destinationProtection != null && !plugin.canAccess(destinationProtection, BLOCK_SOURCE_RESOLVER, Permission.DEPOSIT)) {
             e.setCancelled(true);
+        }
+    }
+
+    public void onJukeboxPlaylistAdvance(final Block jukebox, final Inventory playlist, final Cancellable event) {
+        final Protection jukeboxProtection = plugin.findProtection(jukebox);
+        final Protection playlistProtection = getInventoryProtection(playlist);
+        // Discs move both ways, so both permission are checked on both sides.
+        if (jukeboxProtection != null && playlistProtection != null) {
+            if (!plugin.canAccess(jukeboxProtection, playlistProtection.getOwner(), Permission.DEPOSIT, Permission.WITHDRAW) || !plugin.canAccess(playlistProtection, jukeboxProtection.getOwner(), Permission.DEPOSIT, Permission.WITHDRAW)) {
+                event.setCancelled(true);
+            }
+        } else if (!plugin.canAccess(jukeboxProtection, BLOCK_SOURCE_RESOLVER, Permission.DEPOSIT, Permission.WITHDRAW) || !plugin.canAccess(playlistProtection, BLOCK_SOURCE_RESOLVER, Permission.DEPOSIT, Permission.WITHDRAW)) {
+            event.setCancelled(true);
         }
     }
 

@@ -6,7 +6,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
+    compileOnly("io.papermc.paper:paper-api:26.4.1.build.+")
     implementation("net.kyori:event-api:3.0.0") {
         exclude(module = "guava")
         exclude(module = "checker-qual")
