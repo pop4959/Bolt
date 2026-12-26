@@ -2,6 +2,7 @@ package org.popcraft.bolt.listeners;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityZapEvent;
+import io.papermc.paper.entity.Leashable;
 import io.papermc.paper.event.entity.EntityConstructEvent;
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import io.papermc.paper.event.entity.ItemTransportingEntityValidateTargetEvent;
@@ -593,7 +594,7 @@ public final class EntityListener extends InteractionListener implements Listene
 
     @EventHandler
     public void onEntityUnleash(final EntityUnleashEvent e) {
-        if (!EntityUnleashEvent.UnleashReason.DISTANCE.equals(e.getReason()) || !(e.getEntity() instanceof final LivingEntity entity) || !entity.isLeashed()) {
+        if (!EntityUnleashEvent.UnleashReason.DISTANCE.equals(e.getReason()) || !(e.getEntity() instanceof final Leashable entity) || !entity.isLeashed()) {
             return;
         }
         // If the holder is gone too (leash knot), its protection is removed in onEntityRemove
