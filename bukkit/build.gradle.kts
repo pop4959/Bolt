@@ -5,13 +5,13 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.4.1.build.+")
-    implementation("net.kyori:event-api:3.0.0") {
+    compileOnly(libs.paper.api)
+    implementation(libs.event.api) {
         exclude(module = "guava")
         exclude(module = "checker-qual")
     }
-    implementation("org.bstats:bstats-bukkit:3.2.1")
-    implementation("org.popcraft:chunky-nbt:1.3.127")
+    implementation(libs.bstats.bukkit)
+    implementation(libs.chunky.nbt)
     api(project(":bolt-common"))
     implementation(project(":bolt-folia"))
 }
