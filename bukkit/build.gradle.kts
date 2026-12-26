@@ -11,7 +11,7 @@ dependencies {
         exclude(module = "guava")
         exclude(module = "checker-qual")
     }
-    implementation("org.bstats:bstats-bukkit:3.0.2")
+    implementation("org.bstats:bstats-bukkit:3.2.1")
     implementation("org.popcraft:chunky-nbt:1.3.127")
     api(project(":bolt-common"))
     implementation(project(":bolt-folia"))
@@ -19,18 +19,15 @@ dependencies {
 
 tasks {
     processResources {
-        inputs.property("version", project.version)
-        val name = project.property("artifactName") as String
-        val version = project.version
-        val group = project.group
-        val description = project.property("description") as String
+        val properties = mapOf(
+            "name" to project.property("artifactName")!!,
+            "version" to project.version,
+            "group" to project.group,
+            "description" to project.property("description")!!
+        )
+        inputs.properties(properties)
         filesMatching("plugin.yml") {
-            expand(
-                "name" to name,
-                "version" to version,
-                "group" to group,
-                "description" to description,
-            )
+            expand(properties)
         }
     }
     shadowJar {
