@@ -58,7 +58,7 @@ public class LocketteMigration {
                         return fileName.startsWith("r.") && fileName.endsWith(".mca");
                     }).forEach(region -> {
                         final RegionFile regionFile = new RegionFile(region.toFile());
-                        regionFile.getChunks().forEach(chunk -> chunk.getData().getList("block_entities")
+                        regionFile.getChunks().forEach(chunk -> ((CompoundTag) chunk.getData()).getList("block_entities")
                                 .map(ListTag::value)
                                 .ifPresent(blockEntityTags -> {
                                     for (final Tag tag : blockEntityTags) {
