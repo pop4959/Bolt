@@ -17,7 +17,6 @@ dependencies {
     implementation(libs.bstats.bukkit)
     implementation(libs.chunky.nbt)
     api(project(":bolt-common"))
-    implementation(project(":bolt-folia"))
 }
 
 tasks {
@@ -36,7 +35,6 @@ tasks {
     shadowJar {
         minimize {
             exclude(project(":bolt-common"))
-            exclude(project(":bolt-folia"))
         }
         relocate("net.kyori.event", "${project.group}.${rootProject.name}.lib.net.kyori.event")
         relocate("org.bstats", "${project.group}.${rootProject.name}.lib.org.bstats")

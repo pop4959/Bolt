@@ -12,8 +12,7 @@ rootProject.name = "bolt"
 
 sequenceOf(
     "common",
-    "bukkit",
-    "folia"
+    "bukkit"
 ).forEach {
     include("${rootProject.name}-$it")
     project(":${rootProject.name}-$it").projectDir = file(it)
