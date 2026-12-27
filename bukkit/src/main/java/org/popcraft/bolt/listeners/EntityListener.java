@@ -21,6 +21,7 @@ import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.LeashHitch;
 import org.bukkit.entity.LightningStrike;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -932,7 +933,8 @@ public final class EntityListener extends InteractionListener implements Listene
                 || e.getCause() == EntityRemoveEvent.Cause.OUT_OF_WORLD
                 || e.getCause() == EntityRemoveEvent.Cause.EXPLODE
                 || e.getCause() == EntityRemoveEvent.Cause.DROP
-                || e.getCause() == EntityRemoveEvent.Cause.DESPAWN) {
+                || e.getCause() == EntityRemoveEvent.Cause.DESPAWN
+                || (e.getCause() == EntityRemoveEvent.Cause.PLUGIN && e.getEntity() instanceof LeashHitch)) {
             plugin.removeProtection(protection);
         }
     }
