@@ -254,7 +254,7 @@ public class LWCMigration {
                         }).forEach(region -> {
                             final RegionFile regionFile = new RegionFile(region.toFile());
                             final List<CompoundTag> entities = new ArrayList<>();
-                            regionFile.getChunks().forEach(chunk -> chunk.getData().getList("Entities")
+                            regionFile.getChunks().forEach(chunk -> ((CompoundTag) chunk.getData()).getList("Entities")
                                     .map(ListTag::value)
                                     .stream()
                                     .flatMap(Collection::stream)
