@@ -219,7 +219,7 @@ public final class EntityListener extends InteractionListener implements Listene
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityDeath(final EntityDeathEvent e) {
         final Entity entity = e.getEntity();
-        final Protection protection = plugin.findProtection(entity);
+        final Protection protection = plugin.loadProtection(entity);
         if (protection == null) {
             return;
         }
@@ -442,7 +442,7 @@ public final class EntityListener extends InteractionListener implements Listene
         if (!(getDamagerSource(remover) instanceof final Player player)) {
             return;
         }
-        final Protection protection = plugin.findProtection(entity);
+        final Protection protection = plugin.loadProtection(entity);
         if (protection == null || !plugin.canAccess(protection, player, Permission.DESTROY)) {
             return;
         }
@@ -849,7 +849,7 @@ public final class EntityListener extends InteractionListener implements Listene
         if (blockProtection == null) {
             return;
         }
-        final Protection entityProtection = plugin.findProtection(entity);
+        final Protection entityProtection = plugin.loadProtection(entity);
         final SourceResolver resolver =
                 entityProtection != null ? new BukkitPlayerResolver(this.plugin.getBolt(), entityProtection.getOwner()) : ENTITY_SOURCE_RESOLVER;
         if (entity instanceof CopperGolem copperGolem) {
