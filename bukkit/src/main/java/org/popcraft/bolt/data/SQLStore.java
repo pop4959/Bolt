@@ -300,7 +300,10 @@ public class SQLStore implements Store {
 
     @Override
     public void saveEntityProtection(EntityProtection protection) {
-        CompletableFuture.runAsync(() -> saveEntities.put(protection.getId(), protection), executor);
+        CompletableFuture.runAsync(() -> {
+            removeEntities.remove(protection.getId());
+            saveEntities.put(protection.getId(), protection);
+        }, executor);
     }
 
     private void saveEntityProtectionNow(EntityProtection protection) {
