@@ -1,7 +1,10 @@
+import me.modmuss50.mpp.ReleaseType
+
 plugins {
     id("java-library")
     id("maven-publish")
     alias(libs.plugins.shadow)
+    alias(libs.plugins.mod.publish)
 }
 
 val buildNumber = commitsSinceLastTag()
@@ -59,6 +62,23 @@ subprojects {
                 from(components["java"])
             }
         }
+    }
+}
+
+val releaseVersion = "${project.property("version")}.$buildNumber"
+
+publishMods {
+    version.set(releaseVersion)
+    displayName.set("Bolt $releaseVersion")
+    changelog.set("")
+    type.set(ReleaseType.STABLE)
+
+    modrinth {
+        accessToken.set(providers.environmentVariable("PUBLISH_TOKEN_MODRINTH"))
+        projectId.set("${project.property("modrinthProjectId")}")
+        file.set(project(":bolt-bukkit").tasks.named<AbstractArchiveTask>("shadowJar").flatMap { it.archiveFile })
+        modLoaders.addAll("paper", "folia")
+        minecraftVersions.addAll("${project.property("releaseMinecraftVersions")}".split(","))
     }
 }
 

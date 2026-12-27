@@ -1,6 +1,8 @@
 [versions]
 # build
 shadow = "9.6.1"
+mod-publish = "2.2.1"
+hangar-publish = "0.1.4"
 # bukkit
 paper-api = "26.4.1.build.91-beta"
 event-api = "3.0.0"
@@ -20,3 +22,5 @@ folia-api = { module = "dev.folia:folia-api", version.ref = "folia-api" }
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+mod-publish = { id = "me.modmuss50.mod-publish-plugin", version.ref = "mod-publish" }
+hangar-publish = { id = "io.papermc.hangar-publish-plugin", version.ref = "hangar-publish" }
