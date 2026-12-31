@@ -193,7 +193,10 @@ public class SQLStore implements Store {
 
     @Override
     public void saveBlockProtection(BlockProtection protection) {
-        CompletableFuture.runAsync(() -> saveBlocks.put(protection.getId(), protection), executor);
+        CompletableFuture.runAsync(() -> {
+            removeBlocks.remove(protection.getId());
+            saveBlocks.put(protection.getId(), protection);
+        }, executor);
     }
 
     private void saveBlockProtectionNow(BlockProtection protection) {
@@ -221,7 +224,10 @@ public class SQLStore implements Store {
         for (final BlockProtection protection : protections) {
             copies.add(new BlockProtection(protection.getId(), protection.getOwner(), protection.getType(), protection.getCreated(), protection.getAccessed(), new HashMap<>(protection.getAccess()), protection.getWorld(), protection.getX(), protection.getY(), protection.getZ(), protection.getBlock()));
         }
-        CompletableFuture.runAsync(() -> copies.forEach(copy -> saveBlocks.put(copy.getId(), copy)), executor);
+        CompletableFuture.runAsync(() -> copies.forEach(copy -> {
+            removeBlocks.remove(copy.getId());
+            saveBlocks.put(copy.getId(), copy);
+        }), executor);
     }
 
     @Override
@@ -387,7 +393,10 @@ public class SQLStore implements Store {
 
     @Override
     public void saveGroup(Group group) {
-        CompletableFuture.runAsync(() -> saveGroups.put(group.getName(), group), executor);
+        CompletableFuture.runAsync(() -> {
+            removeGroups.remove(group.getName());
+            saveGroups.put(group.getName(), group);
+        }, executor);
     }
 
     private void saveGroupNow(Group group) {
@@ -403,7 +412,10 @@ public class SQLStore implements Store {
 
     @Override
     public void removeGroup(Group group) {
-        CompletableFuture.runAsync(() -> removeGroups.put(group.getName(), group), executor);
+        CompletableFuture.runAsync(() -> {
+            saveGroups.remove(group.getName());
+            removeGroups.put(group.getName(), group);
+        }, executor);
     }
 
     private void removeGroupNow(Group group) {
@@ -461,7 +473,10 @@ public class SQLStore implements Store {
 
     @Override
     public void saveAccessList(AccessList accessList) {
-        CompletableFuture.runAsync(() -> saveAccessLists.put(accessList.getOwner(), accessList), executor);
+        CompletableFuture.runAsync(() -> {
+            removeAccessLists.remove(accessList.getOwner());
+            saveAccessLists.put(accessList.getOwner(), accessList);
+        }, executor);
     }
 
     private void saveAccessListNow(AccessList accessList) {
@@ -476,7 +491,10 @@ public class SQLStore implements Store {
 
     @Override
     public void removeAccessList(AccessList accessList) {
-        CompletableFuture.runAsync(() -> removeAccessLists.put(accessList.getOwner(), accessList), executor);
+        CompletableFuture.runAsync(() -> {
+            saveAccessLists.remove(accessList.getOwner());
+            removeAccessLists.put(accessList.getOwner(), accessList);
+        }, executor);
     }
 
     private void removeAccessListNow(AccessList accessList) {
