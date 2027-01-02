@@ -124,6 +124,7 @@ import org.popcraft.bolt.matcher.block.TripwireHookMatcher;
 import org.popcraft.bolt.matcher.block.UprootMatcher;
 import org.popcraft.bolt.matcher.block.VineMatcher;
 import org.popcraft.bolt.matcher.entity.EntityMatcher;
+import org.popcraft.bolt.matcher.entity.LeashMatcher;
 import org.popcraft.bolt.protection.BlockProtection;
 import org.popcraft.bolt.protection.EntityProtection;
 import org.popcraft.bolt.protection.Protection;
@@ -186,7 +187,7 @@ public class BoltPlugin extends JavaPlugin implements BoltAPI {
             new LilyPadMatcher(), new RepeaterMatcher(), new SpeleothemMatcher(), new SporeBlossomMatcher(),
             new SoulFireMatcher(), new FrogspawnMatcher(), new MangrovePropaguleMatcher(), new MultipleFacingMatcher(),
             new HangingSignMatcher(), new PinkPetalsMatcher(), new ShelfMushroomMatcher(), new CushionMatcher());
-    private static final List<EntityMatcher> ENTITY_MATCHERS = List.of();
+    private static final List<EntityMatcher> ENTITY_MATCHERS = List.of(new LeashMatcher());
     private static final Source ADMIN_PERMISSION_SOURCE = Source.of(SourceTypes.PERMISSION, "bolt.admin");
     private static final Source MOD_PERMISSION_SOURCE = Source.of(SourceTypes.PERMISSION, "bolt.mod");
     private static final Set<String> UNIQUE_SOURCE_TYPES = Set.of(SourceTypes.REDSTONE, SourceTypes.BLOCK, SourceTypes.DOOR, SourceTypes.ENTITY);
