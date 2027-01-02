@@ -1,5 +1,6 @@
 package org.popcraft.bolt.listeners;
 
+import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityZapEvent;
 import io.papermc.paper.entity.Leashable;
@@ -89,6 +90,7 @@ import org.popcraft.bolt.util.BlockLocation;
 import org.popcraft.bolt.util.BoltComponents;
 import org.popcraft.bolt.util.BoltPlayer;
 import org.popcraft.bolt.util.BukkitPlayerResolver;
+import org.popcraft.bolt.util.Leashes;
 import org.popcraft.bolt.util.Mode;
 import org.popcraft.bolt.util.Permission;
 import org.popcraft.bolt.util.Profiles;
@@ -169,6 +171,9 @@ public final class EntityListener extends InteractionListener implements Listene
 
     @EventHandler
     public void onHangingPlace(final HangingPlaceEvent e) {
+        if (e.getEntity() instanceof LeashHitch) {
+            plugin.removeProtection(plugin.loadProtection(e.getEntity()));
+        }
         final Player player = e.getPlayer();
         if (player != null) {
             handleEntityPlacementByPlayer(e.getEntity(), player);
@@ -898,6 +903,13 @@ public final class EntityListener extends InteractionListener implements Listene
     }
 
     @EventHandler
+    public void onEntityAddToWorld(final EntityAddToWorldEvent e) {
+        if (e.getEntity() instanceof final LeashHitch leash) {
+            Leashes.restoreProtection(plugin, leash);
+        }
+    }
+
+    @EventHandler
     public void onEntityRemoveFromWorld(EntityRemoveFromWorldEvent e) {
         if (!plugin.getEnableHangingCache()) {
             return;
@@ -925,9 +937,6 @@ public final class EntityListener extends InteractionListener implements Listene
     @EventHandler
     public void onEntityRemove(EntityRemoveEvent e) {
         EntityProtection protection = plugin.loadProtection(e.getEntity());
-        if (protection == null) {
-            return;
-        }
         // Last resort event. We can't cancel it, all we can do is clean up stale DB entries.
         if (e.getCause() == EntityRemoveEvent.Cause.DEATH
                 || e.getCause() == EntityRemoveEvent.Cause.OUT_OF_WORLD
@@ -936,6 +945,9 @@ public final class EntityListener extends InteractionListener implements Listene
                 || e.getCause() == EntityRemoveEvent.Cause.DESPAWN
                 || (e.getCause() == EntityRemoveEvent.Cause.PLUGIN && e.getEntity() instanceof LeashHitch)) {
             plugin.removeProtection(protection);
+            if (e.getEntity() instanceof final LeashHitch leash) {
+                Leashes.cleanup(plugin, leash);
+            }
         }
     }
 
