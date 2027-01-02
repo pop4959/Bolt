@@ -263,6 +263,12 @@ public final class BlockListener extends InteractionListener implements Listener
             SchedulerUtil.schedule(plugin, block.getLocation(), () -> EntityListener.placedPumpkins.remove(location));
         }
 
+        final Block replacedBlock = replaced.getBlock();
+        if (replaced.getType().isAir() && !replacedBlock.getType().isAir()) {
+            final Protection staleProtection = plugin.loadProtection(replacedBlock);
+            plugin.removeProtection(staleProtection);
+        }
+
         // This is actually a block modification, not a replacement, and the block wasn't protected, so don't autoprotect it.
         if (!plugin.isProtected(block) && modification) {
             return;
